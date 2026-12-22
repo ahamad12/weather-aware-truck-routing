@@ -3,8 +3,8 @@
 React + Django app that helps a truck driver choose the safest route based on weather,
 load weight and travel time.
 
-> Status: the risk and ranking rules are built. Routing, weather, the map layers and the
-> heatmap are not built yet.
+> Status: the risk and ranking rules and the database tables are built. Routing, weather, the
+> map layers and the heatmap are not built yet.
 
 ## Structure
 
@@ -58,6 +58,8 @@ npm run dev
 ```
 
 ## Checks
+
+The backend tests need the database: run `npm run db` first.
 
 ```powershell
 npm run check

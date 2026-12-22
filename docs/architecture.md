@@ -1,7 +1,7 @@
 # Architecture
 
-Status: the risk and ranking rules are built and tested. The other backend modules are
-placeholders. Requirements, data model, API and screen are specified in [spec/](../spec/README.md).
+Status: the risk and ranking rules and the database tables are built and tested. The other
+backend modules are placeholders. Requirements, data model, API and screen are specified in [spec/](../spec/README.md).
 
 ## Backend request flow
 
