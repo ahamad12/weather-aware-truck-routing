@@ -1,24 +1,40 @@
+const FIELD = 'grid gap-1.5'
+const INPUT = 'min-w-0 rounded-md border border-slate-300 bg-white px-2.5 py-2'
+
 export function TripForm() {
   return (
-    <form className="trip-form" onSubmit={(event) => event.preventDefault()}>
-      <label>
+    <form className="grid gap-3.5 text-sm" onSubmit={(event) => event.preventDefault()}>
+      <label className={FIELD}>
         Origin
-        <input name="origin" placeholder="Chicago, IL" required />
+        <input className={INPUT} name="origin" placeholder="Chicago, IL" required />
       </label>
-      <label>
+      <label className={FIELD}>
         Destination
-        <input name="destination" placeholder="Denver, CO" required />
+        <input className={INPUT} name="destination" placeholder="Denver, CO" required />
       </label>
-      <label>
+      <label className={FIELD}>
         Departure
-        <input name="departure" type="datetime-local" required />
+        <input className={INPUT} name="departure" type="datetime-local" required />
       </label>
-      <label>
+      <label className={FIELD}>
         Load weight (lb)
-        <input name="loadWeight" type="number" min="0" step="500" placeholder="35000" required />
+        <input
+          className={INPUT}
+          name="loadWeight"
+          type="number"
+          min="0"
+          max="80000"
+          step="500"
+          placeholder="35000"
+          required
+        />
       </label>
       {/* Enabled once the trip planning endpoint exists. */}
-      <button type="submit" disabled>
+      <button
+        type="submit"
+        disabled
+        className="rounded-md bg-brand py-2 text-white disabled:opacity-50"
+      >
         Plan routes
       </button>
     </form>

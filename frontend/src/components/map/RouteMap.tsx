@@ -23,5 +23,5 @@ export function RouteMap() {
     return () => map.remove()
   }, [])
 
-  return <div ref={containerRef} className="route-map" />
+  return <div ref={containerRef} className="h-full w-full" />
 }

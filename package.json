@@ -13,7 +13,8 @@
     "typecheck": "npm --prefix frontend run typecheck",
     "test": "npm --prefix frontend run test && node scripts/pytest.mjs",
     "check": "npm run format:check && npm run lint && npm run typecheck && npm run test",
-    "graph": "graphify update ."
+    "graph": "graphify update .",
+    "db": "docker compose up -d --wait db"
   },
   "devDependencies": {
     "husky": "^9.1.7",

@@ -29,6 +29,21 @@ jobs:
 
   backend:
     runs-on: ubuntu-latest
+    services:
+      db:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_DB: truck_routing
+          POSTGRES_USER: app
+          POSTGRES_PASSWORD: localdev
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U app -d truck_routing"
+          --health-interval 2s --health-timeout 3s --health-retries 20
+    env:
+      DATABASE_URL: postgres://app:localdev@localhost:5432/truck_routing
+      DJANGO_SECRET_KEY: ci-only-key
     defaults:
       run:
         working-directory: backend
@@ -42,4 +57,5 @@ jobs:
       - run: pip install -r requirements-dev.txt
       - run: ruff check .
       - run: ruff format --check .
+      - run: python manage.py migrate
       - run: pytest

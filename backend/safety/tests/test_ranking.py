@@ -1,0 +1,129 @@
+import pytest
+
+from safety.ranking import RouteSummary, ScoredCheckpoint, recommend, summarise_route
+from safety.risk import RiskLevel
+
+LOW, MODERATE, HIGH, SEVERE, NO_TRAVEL = RiskLevel
+
+
+def route(route_id, minutes=600, **miles):
+    """A 500-mile route; any miles not given are Low."""
+    by_level = {level: float(miles.get(level.name.lower(), 0)) for level in RiskLevel}
+    by_level[LOW] = 500 - sum(by_level.values())
+    return RouteSummary(route_id, minutes, by_level)
+
+
+def order(*routes):
+    return [r.route_id for r in recommend(routes).ranked]
+
+
+class TestSummariseRoute:
+    def test_each_checkpoint_covers_half_the_gap_to_its_neighbours(self):
+        points = [(0, LOW), (10, SEVERE), (20, LOW), (24, HIGH)]
+        summary = summarise_route("a", 30, [ScoredCheckpoint(*p) for p in points])
+        assert summary.miles_by_level == {
+            LOW: 5 + 7,
+            MODERATE: 0,
+            HIGH: 2,
+            SEVERE: 10,
+            NO_TRAVEL: 0,
+        }
+        assert summary.total_miles == 24
+
+    def test_average_risk_is_weighted_by_miles(self):
+        assert route("a", severe=125).average_risk == pytest.approx(1.75)
+
+    @pytest.mark.parametrize("miles", [[], [0], [5, 10], [0, 10, 10], [0, 20, 10]])
+    def test_bad_checkpoints_are_refused(self, miles):
+        with pytest.raises(ValueError):
+            summarise_route("a", 30, [ScoredCheckpoint(m, LOW) for m in miles])
+
+
+class TestRankingOrder:
+    """In each pair, "good" wins one rule and loses every rule below it."""
+
+    def test_no_travel_comes_before_severe(self):
+        assert order(route("bad", 500, no_travel=1), route("good", 900, severe=400)) == [
+            "good",
+            "bad",
+        ]
+
+    def test_fewest_severe_miles(self):
+        assert order(route("bad", 500, severe=11), route("good", 900, severe=10, high=400)) == [
+            "good",
+            "bad",
+        ]
+
+    def test_fewest_high_miles(self):
+        bad = route("bad", 500, severe=10, high=21)
+        good = route("good", 900, severe=10, high=20, moderate=400)
+        assert order(bad, good) == ["good", "bad"]
+
+    def test_lowest_average_risk(self):
+        assert order(route("bad", 500, moderate=100), route("good", 900, moderate=50)) == [
+            "good",
+            "bad",
+        ]
+
+    def test_shortest_time(self):
+        assert order(route("bad", 601), route("good", 600)) == ["good", "bad"]
+
+    def test_fewest_no_travel_miles_when_none_is_safe(self):
+        assert order(
+            route("bad", 500, no_travel=20), route("good", 900, no_travel=10, severe=400)
+        ) == ["good", "bad"]
+
+    def test_differences_under_half_a_mile_do_not_decide(self):
+        assert order(route("bad", 700, severe=9.8), route("good", 600, severe=10.2)) == [
+            "good",
+            "bad",
+        ]
+
+    def test_a_tiny_no_travel_stretch_still_counts(self):
+        assert order(route("bad", 500, no_travel=0.2), route("good", 900)) == ["good", "bad"]
+
+    def test_full_ties_do_not_depend_on_input_order(self):
+        assert order(route("a"), route("b")) == order(route("b"), route("a")) == ["a", "b"]
+
+
+class TestRecommendation:
+    def test_no_route_is_recommended_when_all_are_unsafe(self):
+        result = recommend([route(i, no_travel=n) for i, n in (("a", 30), ("b", 10), ("c", 20))])
+        assert result.recommended is None
+        assert [r.route_id for r in result.ranked] == ["b", "c", "a"]
+        assert "Do not drive" in result.reason
+
+    @pytest.mark.parametrize(
+        ("fastest", "best", "reason"),
+        [
+            (
+                {"severe": 60},
+                {},
+                "1 h 40 min longer than the fastest route, but avoids 60 Severe miles.",
+            ),
+            ({"high": 1}, {}, "1 h 40 min longer than the fastest route, but avoids 1 High mile."),
+            (
+                {"no_travel": 0.2},
+                {"severe": 50},
+                "1 h 40 min longer than the fastest route, but avoids 1 No Travel mile.",
+            ),
+            (
+                {"moderate": 90},
+                {},
+                "1 h 40 min longer than the fastest route, but has a lower average risk.",
+            ),
+        ],
+    )
+    def test_reason_states_the_time_cost_and_the_benefit(self, fastest, best, reason):
+        result = recommend([route("fast", 600, **fastest), route("safe", 700, **best)])
+        assert result.recommended.route_id == "safe"
+        assert result.reason == reason
+
+    def test_reason_when_the_best_route_is_also_fastest(self):
+        result = recommend([route("a", 600), route("b", 700)])
+        assert result.recommended.route_id == "a"
+        assert result.reason == "Lowest weather risk, and no other route is faster."
+
+    def test_no_routes_is_an_error(self):
+        with pytest.raises(ValueError):
+            recommend([])

@@ -4,6 +4,7 @@
     "oxc.oxc-vscode",
     "charliermarsh.ruff",
     "ms-python.python",
-    "editorconfig.editorconfig"
+    "editorconfig.editorconfig",
+    "bradlc.vscode-tailwindcss"
   ]
 }

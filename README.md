@@ -3,30 +3,38 @@
 React + Django app that helps a truck driver choose the safest route based on weather,
 load weight and travel time.
 
-> Status: scaffold only. Routing, weather, risk and recommendation logic are not built yet.
+> Status: the risk and ranking rules are built. Routing, weather, the map layers and the
+> heatmap are not built yet.
 
 ## Structure
 
 ```
 backend/
   config/            settings and root URLs
-  trips/             views, URLs, serializers, domain types, tests
-    services/        planner, routing, sampling, weather, risk, recommendation
-    clients/         TomTom and Open-Meteo calls
+  safety/            risk and ranking rules, plain Python
+  trips/             models, API and the steps that plan a trip
+  providers/         one adapter each for routing, places and weather
 frontend/src/        components, hooks, services, constants, types, providers, __tests__
-docs/                architecture and decisions
+spec/                requirements, data model, API contract and screen
+docs/                plan, research, architecture and decisions
 ```
 
 See [docs/architecture.md](docs/architecture.md) for the request flow and layer rules.
 
 ## Run locally (PowerShell)
 
-Requires Node 24, Python 3.14 and, optionally, [graphify](https://pypi.org/project/graphifyy/).
+Requires Node 24, Python 3.14, Docker and, optionally, [graphify](https://pypi.org/project/graphifyy/).
 
 One-time setup at the repo root installs Prettier and the Git hooks:
 
 ```powershell
 npm install
+```
+
+Database, PostgreSQL in Docker on port 5440:
+
+```powershell
+npm run db
 ```
 
 Backend, on http://localhost:8000:
@@ -37,6 +45,7 @@ python -m venv .venv
 .venv\Scripts\Activate.ps1
 pip install -r requirements-dev.txt
 Copy-Item .env.example .env
+python manage.py migrate
 python manage.py runserver
 ```
 

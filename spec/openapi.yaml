@@ -1,0 +1,324 @@
+openapi: 3.1.0
+info:
+  title: Weather-aware truck routing API
+  version: 1.0.0
+  description: >
+    Times are UTC in responses. Distances are miles, wind is mph, rain and snow
+    are inches per hour, and weight is pounds.
+servers:
+  - url: /api
+paths:
+  /places:
+    get:
+      operationId: searchPlaces
+      summary: Suggest places while the driver types
+      parameters:
+        - name: q
+          in: query
+          required: true
+          schema: { type: string, minLength: 3, maxLength: 200 }
+      responses:
+        '200':
+          description: Up to 5 places in the lower 48 states, best match first
+          content:
+            application/json:
+              schema:
+                type: array
+                maxItems: 5
+                items: { $ref: '#/components/schemas/Place' }
+        '400': { $ref: '#/components/responses/InvalidInput' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+        '503': { $ref: '#/components/responses/ServiceUnavailable' }
+  /trips:
+    post:
+      operationId: planTrip
+      summary: Plan, score and rank the routes for a trip
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/TripRequest' }
+      responses:
+        '201':
+          description: The planned trip
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Trip' }
+        '400': { $ref: '#/components/responses/InvalidInput' }
+        '422':
+          description: >
+            The input is valid but can't be planned. Codes: no_route,
+            beyond_forecast.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+        '503': { $ref: '#/components/responses/ServiceUnavailable' }
+  /trips/{trip_id}:
+    get:
+      operationId: getTrip
+      summary: Open a trip again, exactly as it was planned
+      parameters:
+        - $ref: '#/components/parameters/TripId'
+      responses:
+        '200':
+          description: The trip
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Trip' }
+        '404': { $ref: '#/components/responses/NotFound' }
+  /trips/{trip_id}/heatmap:
+    get:
+      operationId: getHeatmap
+      summary: Weather around the routes for hours 0 to 48 after departure
+      parameters:
+        - $ref: '#/components/parameters/TripId'
+      responses:
+        '200':
+          description: Every hour for every cell, in one response
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Heatmap' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '503': { $ref: '#/components/responses/ServiceUnavailable' }
+components:
+  parameters:
+    TripId:
+      name: trip_id
+      in: path
+      required: true
+      schema: { type: string, format: uuid }
+  responses:
+    InvalidInput:
+      description: Some input is missing or invalid. Code invalid_input
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+    NotFound:
+      description: No trip has this id. Code not_found
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+    TooManyRequests:
+      description: Too many requests from this address. Code too_many_requests
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+    ServiceUnavailable:
+      description: >
+        An outside service failed or refused us. Codes: routing_unavailable,
+        weather_unavailable, places_unavailable.
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+  schemas:
+    Place:
+      type: object
+      additionalProperties: false
+      required: [name, lat, lon]
+      properties:
+        name: { type: string, minLength: 1, maxLength: 200, examples: ['Denver, Colorado'] }
+        lat: { type: number, minimum: 24, maximum: 50 }
+        lon: { type: number, minimum: -125, maximum: -66 }
+    TripRequest:
+      type: object
+      additionalProperties: false
+      required: [origin, destination, departure_local, load_lb, interval_miles]
+      properties:
+        origin: { $ref: '#/components/schemas/Place' }
+        destination: { $ref: '#/components/schemas/Place' }
+        departure_local:
+          type: string
+          pattern: '^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$'
+          description: Date and time at the origin, without a time zone
+          examples: ['2026-12-23T06:00']
+        load_lb: { type: integer, minimum: 0, maximum: 80000 }
+        interval_miles: { type: integer, enum: [10, 25, 50] }
+    RiskLevel:
+      type: string
+      enum: [low, moderate, high, severe, no_travel]
+    Trip:
+      type: object
+      additionalProperties: false
+      required:
+        [
+          id,
+          origin,
+          origin_time_zone,
+          destination,
+          departure_at,
+          load_lb,
+          interval_miles,
+          recommended_route_id,
+          reason,
+          notices,
+          routes,
+        ]
+      properties:
+        id: { type: string, format: uuid }
+        origin: { $ref: '#/components/schemas/Place' }
+        origin_time_zone: { type: string, examples: ['America/Denver'] }
+        destination: { $ref: '#/components/schemas/Place' }
+        departure_at: { type: string, format: date-time }
+        load_lb: { type: integer }
+        interval_miles: { type: integer, enum: [10, 25, 50] }
+        recommended_route_id:
+          type: [integer, 'null']
+          description: Null when every route crosses No Travel weather
+        reason: { type: string }
+        notices:
+          type: array
+          description: Things the driver should know, such as fewer than 3 routes or an overweight truck
+          items: { type: string, enum: [fewer_than_three_routes, over_80000_lb_total] }
+        routes:
+          type: array
+          description: Best first
+          minItems: 1
+          maxItems: 3
+          items: { $ref: '#/components/schemas/Route' }
+    Route:
+      type: object
+      additionalProperties: false
+      required:
+        [
+          id,
+          rank,
+          source,
+          distance_miles,
+          travel_minutes,
+          average_risk,
+          miles_by_level,
+          geometry,
+          checkpoints,
+        ]
+      properties:
+        id: { type: integer }
+        rank: { type: integer, minimum: 1, maximum: 3 }
+        source:
+          type: string
+          enum: [provider, generated]
+          description: Whether the routing service offered this route or we generated it
+        distance_miles: { type: number }
+        travel_minutes: { type: number }
+        average_risk: { type: number, minimum: 1, maximum: 5 }
+        miles_by_level:
+          type: object
+          additionalProperties: false
+          description: Adds up to distance_miles
+          required: [low, moderate, high, severe, no_travel]
+          properties:
+            low: { type: number, minimum: 0 }
+            moderate: { type: number, minimum: 0 }
+            high: { type: number, minimum: 0 }
+            severe: { type: number, minimum: 0 }
+            no_travel: { type: number, minimum: 0 }
+        geometry:
+          type: object
+          additionalProperties: false
+          description: GeoJSON line for drawing, simplified
+          required: [type, coordinates]
+          properties:
+            type: { const: LineString }
+            coordinates:
+              type: array
+              minItems: 2
+              maxItems: 2000
+              items:
+                type: array
+                description: Longitude, then latitude
+                minItems: 2
+                maxItems: 2
+                items: { type: number }
+        checkpoints:
+          type: array
+          minItems: 2
+          items: { $ref: '#/components/schemas/Checkpoint' }
+    Checkpoint:
+      type: object
+      additionalProperties: false
+      required:
+        [
+          mile,
+          lat,
+          lon,
+          time_zone,
+          eta,
+          level,
+          wind_level,
+          rain_level,
+          snow_level,
+          gust_warning,
+          wind_mph,
+          gust_mph,
+          rain_in_per_hr,
+          snow_in_per_hr,
+        ]
+      properties:
+        mile: { type: number, minimum: 0 }
+        lat: { type: number }
+        lon: { type: number }
+        time_zone: { type: string, examples: ['America/Chicago'] }
+        eta: { type: string, format: date-time }
+        level: { $ref: '#/components/schemas/RiskLevel' }
+        wind_level: { $ref: '#/components/schemas/RiskLevel' }
+        rain_level: { $ref: '#/components/schemas/RiskLevel' }
+        snow_level: { $ref: '#/components/schemas/RiskLevel' }
+        gust_warning: { type: boolean }
+        wind_mph: { type: number, minimum: 0 }
+        gust_mph: { type: number, minimum: 0 }
+        rain_in_per_hr: { type: number, minimum: 0 }
+        snow_in_per_hr: { type: number, minimum: 0 }
+    Heatmap:
+      type: object
+      additionalProperties: false
+      required: [start_at, cell_size_degrees, cells, risk, wind_mph, rain_in_per_hr, snow_in_per_hr]
+      properties:
+        start_at: { type: string, format: date-time, description: Hour 0, the departure time }
+        cell_size_degrees: { type: number, exclusiveMinimum: 0 }
+        cells:
+          type: array
+          description: Centre of each cell as longitude, latitude
+          minItems: 1
+          maxItems: 300
+          items:
+            type: array
+            minItems: 2
+            maxItems: 2
+            items: { type: number }
+        risk:
+          description: Risk level 1 (Low) to 5 (No Travel), as numbers to keep the response small
+          $ref: '#/components/schemas/HourlyGrid'
+        wind_mph: { $ref: '#/components/schemas/HourlyGrid' }
+        rain_in_per_hr: { $ref: '#/components/schemas/HourlyGrid' }
+        snow_in_per_hr: { $ref: '#/components/schemas/HourlyGrid' }
+    HourlyGrid:
+      type: array
+      description: One list per hour, 0 to 48. Each list has one value per cell, in the order of cells. Null means no forecast
+      minItems: 49
+      maxItems: 49
+      items:
+        type: array
+        items: { type: [number, 'null'] }
+    Error:
+      type: object
+      additionalProperties: false
+      required: [code, message]
+      properties:
+        code:
+          type: string
+          enum:
+            [
+              invalid_input,
+              not_found,
+              too_many_requests,
+              no_route,
+              beyond_forecast,
+              routing_unavailable,
+              weather_unavailable,
+              places_unavailable,
+            ]
+        message: { type: string, description: Safe to show to the driver }
+        fields:
+          type: object
+          description: For invalid_input, the problem with each field
+          additionalProperties: { type: string }

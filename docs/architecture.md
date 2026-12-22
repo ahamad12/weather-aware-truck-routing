@@ -1,24 +1,23 @@
 # Architecture
 
-Status: the structure is in place; apart from the health check, the modules are placeholders.
+Status: the risk and ranking rules are built and tested. The other backend modules are
+placeholders. Requirements, data model, API and screen are specified in [spec/](../spec/README.md).
 
 ## Backend request flow
 
 ```
-urls -> view -> serializer (validate) -> services/planner
-                                           routing -> sampling -> weather -> risk -> recommendation
+urls -> view -> serializer (validate) -> trips/services/planner
+                                           routing -> sampling -> weather -> safety (risk, ranking)
                                               |                     |
-                                        clients/tomtom     clients/open_meteo
+                                      providers/routing     providers/weather
 ```
 
-| Layer       | May depend on        | Never does                       |
-| ----------- | -------------------- | -------------------------------- |
-| `views.py`  | serializers, planner | business rules                   |
-| `services/` | clients, domain      | touch HTTP requests or responses |
-| `clients/`  | domain               | make decisions                   |
-| `domain.py` | standard library     | import Django                    |
-
-`sampling`, `risk` and `recommendation` are pure functions, so they are tested without a network.
+| Layer            | May depend on             | Never does                       |
+| ---------------- | ------------------------- | -------------------------------- |
+| `trips` views    | serializers, planner      | business rules                   |
+| `trips/services` | providers, safety, models | touch HTTP requests or responses |
+| `providers`      | domain types              | make decisions                   |
+| `safety`         | standard library          | import Django                    |
 
 ## Frontend layers (`frontend/src`)
 
@@ -34,9 +33,6 @@ urls -> view -> serializer (validate) -> services/planner
 
 Add `lib/` (domain logic) and `utils/` (generic helpers) when there is something to put in them.
 
-## Planned API
+## API
 
-- `GET /api/places/?q=chic` returns place suggestions.
-- `POST /api/trips/plan/` takes origin, destination, departure time with a UTC offset, load
-  weight and sampling interval (10, 25 or 50 miles). It returns ranked routes with checkpoints,
-  plus one heatmap dataset for all 49 forecast hours so the slider needs no further requests.
+The contract is [spec/openapi.yaml](../spec/openapi.yaml).

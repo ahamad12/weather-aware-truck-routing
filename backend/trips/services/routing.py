@@ -1,1 +1,1 @@
-"""Keep three distinct route options, with a fallback when the provider returns fewer."""
+"""Keep three distinct routes, generating extras when the provider returns fewer."""
