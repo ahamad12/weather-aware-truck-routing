@@ -1,1 +1,1 @@
-"""Truck routes from TomTom (not yet tested with a key)."""
+"""Truck routes from TomTom (see docs/routing-test.md)."""

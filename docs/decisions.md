@@ -4,16 +4,16 @@ The brief wins over everything. `spec/` says what to build; this file records ch
 
 ## Stack
 
-| Area               | Choice                                      | Reason                                                            |
-| ------------------ | ------------------------------------------- | ----------------------------------------------------------------- |
-| API                | Django 5.2 LTS + DRF, Python 3.14, pip      | Required framework, long-term support release                     |
-| Database           | PostgreSQL (16 in Docker locally and in CI) | Saved trips and cached forecasts                                  |
-| UI                 | React, TypeScript, Vite, Tailwind           | Required framework                                                |
-| Server state       | TanStack Query                              | Caching and loading/error states                                  |
-| Map                | MapLibre GL with OpenFreeMap tiles          | Free, no key, GPU rendering                                       |
-| Heatmap            | Own canvas image from cell values           | MapLibre's heatmap layer colours by point density, not by weather |
-| Weather            | Open-Meteo                                  | Hourly wind, gusts, rain and snow, no key                         |
-| Routing and places | TomTom, with HERE as backup                 | Truck profile and alternatives. Not yet tested with a key         |
+| Area               | Choice                                      | Reason                                                                                              |
+| ------------------ | ------------------------------------------- | --------------------------------------------------------------------------------------------------- |
+| API                | Django 5.2 LTS + DRF, Python 3.14, pip      | Required framework, long-term support release                                                       |
+| Database           | PostgreSQL (16 in Docker locally and in CI) | Saved trips and cached forecasts                                                                    |
+| UI                 | React, TypeScript, Vite, Tailwind           | Required framework                                                                                  |
+| Server state       | TanStack Query                              | Caching and loading/error states                                                                    |
+| Map                | MapLibre GL with OpenFreeMap tiles          | Free, no key, GPU rendering                                                                         |
+| Heatmap            | Own canvas image from cell values           | MapLibre's heatmap layer colours by point density, not by weather                                   |
+| Weather            | Open-Meteo                                  | Hourly wind, gusts, rain and snow, no key                                                           |
+| Routing and places | TomTom, with HERE as backup                 | Truck profile and alternatives; see [routing-test.md](routing-test.md). Place search not yet tested |
 
 ## Open
 
