@@ -1,1 +1,1 @@
-"""Fetch the forecast for each checkpoint at its ETA."""
+"""Batch and cache forecasts, and pick the forecast hour for each checkpoint ETA."""

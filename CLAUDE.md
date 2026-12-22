@@ -11,9 +11,12 @@ behavior. Priority: correctness and clarity over extra features.
 
 ## Conventions
 
+- Follow the layer rules in `docs/architecture.md`.
 - Business logic lives in `backend/trips/services/` as plain Python, with no Django request objects.
+- Third-party calls live in `backend/trips/clients/`.
 - Views only validate input, call services and serialize output.
-- Frontend code is grouped by feature under `frontend/src/features/`, with tests next to the code.
+- Frontend code is layered under `frontend/src/` (components, hooks, services, constants, types),
+  imported through the `@/` alias, with tests in `src/__tests__/` mirroring the source.
 - Every risk rule and ranking tie-break has a test.
 
 ## graphify

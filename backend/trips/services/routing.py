@@ -1,1 +1,1 @@
-"""Fetch three route options from the routing provider."""
+"""Keep three distinct route options, with a fallback when the provider returns fewer."""

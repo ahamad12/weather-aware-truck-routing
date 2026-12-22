@@ -8,15 +8,16 @@ load weight and travel time.
 ## Structure
 
 ```
-backend/                 Django + DRF API (stateless, no database)
-  config/                settings and root URLs
-  trips/                 HTTP layer: views, URLs, tests
-    services/            geocoding, routing, sampling, weather, risk, recommendation
-frontend/                React + TypeScript (Vite)
-  src/api/               backend client
-  src/features/          one folder per feature (trip-form, route-map)
-docs/                    assessment notes and decisions
+backend/
+  config/            settings and root URLs
+  trips/             views, URLs, serializers, domain types, tests
+    services/        planner, routing, sampling, weather, risk, recommendation
+    clients/         TomTom and Open-Meteo calls
+frontend/src/        components, hooks, services, constants, types, providers, __tests__
+docs/                architecture and decisions
 ```
+
+See [docs/architecture.md](docs/architecture.md) for the request flow and layer rules.
 
 ## Run locally (PowerShell)
 

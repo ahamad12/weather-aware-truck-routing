@@ -12,13 +12,14 @@
 ## Proposed, not yet built
 
 - **Weather:** Open-Meteo (hourly wind, rain and snowfall, no API key).
-- **Routing:** needs a provider that returns 3 long-haul alternatives. HERE supports truck
-  mode but needs an API key; the public OSRM server needs none but has no truck profile and
-  does not always return 3 routes.
+- **Routing and geocoding:** TomTom (truck mode, extra alternatives, free tier). Not yet tested
+  with a key; HERE is the backup. The public OSRM server often returns fewer than 3 routes.
+- **Hosting:** one Vercel project serving both the frontend and the API.
 
-## Ambiguities in the risk rules
+## Risk rule interpretation
 
-- Table ranges share edges (rain 0.25 is in both Moderate and High) and leave gaps (wind
-  34-35). Assumption: each band starts at its lower bound.
-- The recommendation order does not mention No Travel. Assumption: fewest No Travel miles
-  ranks before fewest Severe miles.
+- A value on a shared edge takes the higher band (rain 0.25 is High), and gaps belong to the
+  band below (wind 34.6 is Moderate). Exception: No Travel is strictly above 1.00 rain and
+  3.0 snow, as the table says `>`.
+- Load rules apply strictly above 30,000 and 40,000 lb.
+- The recommendation order does not mention No Travel. Fewest No Travel miles ranks first.

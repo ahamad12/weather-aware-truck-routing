@@ -1,7 +1,7 @@
-const BASE_URL = import.meta.env.VITE_API_URL ?? ''
+import { environment } from '@/config/environment'
 
 export async function apiGet<T>(path: string): Promise<T> {
-  const response = await fetch(`${BASE_URL}/api${path}`)
+  const response = await fetch(`${environment.apiUrl}${path}`)
   if (!response.ok) {
     throw new Error(`Request failed with status ${response.status}`)
   }

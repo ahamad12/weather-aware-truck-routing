@@ -1,13 +1,9 @@
-import { useQuery } from '@tanstack/react-query'
-import { apiGet } from './api/client'
-import { RouteMap } from './features/route-map/RouteMap'
-import { TripForm } from './features/trip-form/TripForm'
+import { RouteMap } from '@/components/map/RouteMap'
+import { TripForm } from '@/components/trips/TripForm'
+import { useApiHealth } from '@/hooks'
 
 export default function App() {
-  const health = useQuery({
-    queryKey: ['health'],
-    queryFn: () => apiGet<{ status: string }>('/health/'),
-  })
+  const health = useApiHealth()
 
   return (
     <main className="layout">
