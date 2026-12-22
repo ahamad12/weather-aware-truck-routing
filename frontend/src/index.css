@@ -1,0 +1,76 @@
+:root {
+  font-family: system-ui, sans-serif;
+  color: #17262b;
+  background: #f5f7f7;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+}
+
+.layout {
+  display: grid;
+  grid-template-columns: 320px 1fr;
+  height: 100dvh;
+}
+
+.sidebar {
+  overflow-y: auto;
+  padding: 1.25rem;
+  border-right: 1px solid #d8e0e2;
+}
+
+.sidebar h1 {
+  margin: 0 0 1.25rem;
+  font-size: 1.15rem;
+}
+
+.trip-form,
+.trip-form label {
+  display: grid;
+  gap: 0.35rem;
+}
+
+.trip-form {
+  gap: 0.9rem;
+  font-size: 0.85rem;
+}
+
+.trip-form input,
+.trip-form button {
+  min-width: 0;
+  padding: 0.55rem 0.65rem;
+  border: 1px solid #c3ced1;
+  border-radius: 6px;
+  font: inherit;
+}
+
+.trip-form button {
+  background: #043b4a;
+  color: #fff;
+}
+
+.trip-form button:disabled {
+  opacity: 0.5;
+}
+
+.status {
+  color: #5b6e74;
+  font-size: 0.8rem;
+}
+
+.route-map {
+  min-height: 0;
+}
+
+@media (max-width: 720px) {
+  .layout {
+    grid-template-columns: 1fr;
+    grid-template-rows: auto 60dvh;
+    height: auto;
+  }
+}

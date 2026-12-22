@@ -1,0 +1,16 @@
+# Python
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.ruff_cache/
+staticfiles/
+
+# Node
+node_modules/
+dist/
+
+# Env and local tooling
+.env
+.env.local
+.claude/settings.local.json
