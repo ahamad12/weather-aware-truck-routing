@@ -5,5 +5,7 @@ export async function apiGet<T>(path: string): Promise<T> {
   if (!response.ok) {
     throw new Error(`Request failed with status ${response.status}`)
   }
-  return response.json() as Promise<T>
+  // The API is our own, so the caller states the response shape.
+  const data: T = await response.json()
+  return data
 }

@@ -14,3 +14,6 @@ dist/
 .env
 .env.local
 .claude/settings.local.json
+
+# graphify
+graphify-out/

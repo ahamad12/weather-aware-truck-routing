@@ -1,0 +1,4 @@
+# Refresh the local knowledge graph in graphify-out/ (skipped if graphify is not installed).
+if command -v graphify >/dev/null 2>&1; then
+  graphify update . >/dev/null 2>&1 || echo "graphify update failed; run 'npm run graph' to see why"
+fi

@@ -1,0 +1,9 @@
+{
+  "recommendations": [
+    "esbenp.prettier-vscode",
+    "oxc.oxc-vscode",
+    "charliermarsh.ruff",
+    "ms-python.python",
+    "editorconfig.editorconfig"
+  ]
+}

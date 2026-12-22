@@ -20,6 +20,14 @@ docs/                    assessment notes and decisions
 
 ## Run locally (PowerShell)
 
+Requires Node 24, Python 3.14 and, optionally, [graphify](https://pypi.org/project/graphifyy/).
+
+One-time setup at the repo root installs Prettier and the Git hooks:
+
+```powershell
+npm install
+```
+
 Backend, on http://localhost:8000:
 
 ```powershell
@@ -42,9 +50,17 @@ npm run dev
 ## Checks
 
 ```powershell
-cd backend; pytest; ruff check .
+npm run check
 ```
 
 ```powershell
-cd frontend; npm run lint; npm run build
+npm run format
 ```
+
+| Git hook    | Runs                                         |
+| ----------- | -------------------------------------------- |
+| pre-commit  | lint and format staged files, then typecheck |
+| pre-push    | frontend and backend tests                   |
+| post-commit | rebuilds the graphify knowledge graph        |
+
+GitHub Actions repeats the checks and a production build on every push to `main` and on pull requests.

@@ -1,0 +1,23 @@
+{
+  "name": "weather-aware-truck-routing",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22.22.1"
+  },
+  "scripts": {
+    "prepare": "husky",
+    "format": "prettier --write . && node scripts/ruff.mjs format backend",
+    "format:check": "prettier --check . && node scripts/ruff.mjs format --check backend",
+    "lint": "npm --prefix frontend run lint && node scripts/ruff.mjs check backend",
+    "typecheck": "npm --prefix frontend run typecheck",
+    "test": "npm --prefix frontend run test && node scripts/pytest.mjs",
+    "check": "npm run format:check && npm run lint && npm run typecheck && npm run test",
+    "graph": "graphify update ."
+  },
+  "devDependencies": {
+    "husky": "^9.1.7",
+    "lint-staged": "^17.7.1",
+    "prettier": "^3.10.3"
+  }
+}
