@@ -61,6 +61,7 @@ def make_checkpoint(route, **overrides):
         "rain_level": 1,
         "snow_level": 1,
         "gust_warning": False,
+        "light_load_warning": False,
     }
     return Checkpoint.objects.create(route=route, **fields | overrides)
 

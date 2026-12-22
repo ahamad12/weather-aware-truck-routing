@@ -30,16 +30,17 @@
 
 ## Risk
 
-| #   | Requirement                                                                                        | From    |
-| --- | -------------------------------------------------------------------------------------------------- | ------- |
-| R12 | Wind: Moderate from 25 mph, High from 35, Severe from 45, No Travel from 55                        | Brief   |
-| R13 | Rain in inches an hour: Moderate from 0.10, High from 0.25, Severe from 0.50, No Travel above 1.00 | Brief   |
-| R14 | Snow in inches an hour: Moderate from 0.5, High from 1.0, Severe from 2.0, No Travel above 3.0     | Brief   |
-| R15 | Severe wind with a load above 30,000 lb becomes No Travel                                          | Brief   |
-| R16 | High wind with a load above 40,000 lb becomes Severe                                               | Brief   |
-| R17 | A checkpoint's level is the worst of its wind, rain and snow levels                                | Default |
-| R18 | Sustained wind sets the wind level. A gust in a worse band only adds a warning                     | Default |
-| R19 | Missing or invalid weather is an error, never Low                                                  | Default |
+| #   | Requirement                                                                                                 | From    |
+| --- | ----------------------------------------------------------------------------------------------------------- | ------- |
+| R12 | Wind: Moderate from 25 mph, High from 35, Severe from 45, No Travel from 55                                 | Brief   |
+| R13 | Rain in inches an hour: Moderate from 0.10, High from 0.25, Severe from 0.50, No Travel above 1.00          | Brief   |
+| R14 | Snow in inches an hour: Moderate from 0.5, High from 1.0, Severe from 2.0, No Travel above 3.0              | Brief   |
+| R15 | Severe wind with a load above 30,000 lb becomes No Travel                                                   | Brief   |
+| R16 | High wind with a load above 40,000 lb becomes Severe                                                        | Brief   |
+| R17 | A checkpoint's level is the worst of its wind, rain and snow levels                                         | Default |
+| R18 | Sustained wind sets the wind level. A gust in a worse band only adds a warning                              | Default |
+| R19 | Missing or invalid weather is an error, never Low                                                           | Default |
+| R35 | A load of 10,000 lb or less in wind or gusts of 35 mph or more adds a warning and does not change the level | Default |
 
 ## Ranking
 

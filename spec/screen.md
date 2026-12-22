@@ -17,7 +17,7 @@ After a trip is planned, the form folds to one line with an Edit button.
 - **Form:** origin and destination with suggestions, departure, load, and 10 / 25 / 50 miles as three buttons.
 - **Recommendation:** route name, time, distance and the reason. When no route is safe it turns into a "Do not drive" warning.
 - **Route card:** rank, time, distance, a bar of miles by risk level, miles of Severe and No Travel in words, and a "Generated" label where it applies. Selecting a card selects the route on the map, and the reverse.
-- **Checkpoint popup:** mile, ETA in local time, level, wind, gusts, rain and snow, and what set the level.
+- **Checkpoint popup:** mile, ETA in local time, level, wind, gusts, rain and snow, what set the level, and any gust or light-load warning.
 - **Heatmap bar:** slider for hours 0 to 48 with the date and time it stands for, a play button, and Risk / Wind / Rain / Snow.
 - **Footer note:** "ETAs assume non-stop driving."
 

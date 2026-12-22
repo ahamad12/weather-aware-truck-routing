@@ -248,6 +248,7 @@ components:
           rain_level,
           snow_level,
           gust_warning,
+          light_load_warning,
           wind_mph,
           gust_mph,
           rain_in_per_hr,
@@ -264,6 +265,7 @@ components:
         rain_level: { $ref: '#/components/schemas/RiskLevel' }
         snow_level: { $ref: '#/components/schemas/RiskLevel' }
         gust_warning: { type: boolean }
+        light_load_warning: { type: boolean }
         wind_mph: { type: number, minimum: 0 }
         gust_mph: { type: number, minimum: 0 }
         rain_in_per_hr: { type: number, minimum: 0 }

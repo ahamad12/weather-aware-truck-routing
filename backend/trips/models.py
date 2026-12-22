@@ -102,6 +102,7 @@ class Checkpoint(models.Model):
     rain_level = models.SmallIntegerField()
     snow_level = models.SmallIntegerField()
     gust_warning = models.BooleanField()
+    light_load_warning = models.BooleanField()
 
     class Meta:
         ordering = ["sequence"]

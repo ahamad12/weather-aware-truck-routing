@@ -124,6 +124,25 @@ def test_no_gust_warning_when_gusts_share_the_wind_band():
     assert not assess(Weather(26, 33, 0, 0), LIGHT_LOAD).gust_warning
 
 
+@pytest.mark.parametrize(
+    ("wind", "gust", "load_lb", "expected"),
+    [
+        (35, 35, 10_000, True),
+        (20, 35, 0, True),  # gusts alone are enough
+        (34.9, 34.9, 0, False),
+        (50, 60, 10_001, False),
+    ],
+)
+def test_light_load_in_strong_wind_warns(wind, gust, load_lb, expected):
+    assert assess(Weather(wind, gust, 0, 0), load_lb).light_load_warning is expected
+
+
+def test_light_load_warning_does_not_change_the_level():
+    result = assess(Weather(36, 36, 0, 0), 5_000)
+    assert result.level == HIGH
+    assert result.light_load_warning
+
+
 @pytest.mark.parametrize("bad", [None, math.nan, math.inf, -1])
 @pytest.mark.parametrize("position", range(4))
 def test_missing_or_invalid_weather_is_refused(bad, position):

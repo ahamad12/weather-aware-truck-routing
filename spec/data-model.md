@@ -54,6 +54,7 @@ erDiagram
         smallint rain_level
         smallint snow_level
         boolean gust_warning
+        boolean light_load_warning
     }
     FORECAST_POINT {
         bigint id PK
