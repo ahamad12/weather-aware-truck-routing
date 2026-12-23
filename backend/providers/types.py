@@ -1,6 +1,7 @@
 """Plain data types that the provider adapters return. They know nothing about Django or `trips`."""
 
 from dataclasses import dataclass
+from datetime import datetime
 
 # (latitude, longitude), in degrees.
 LatLon = tuple[float, float]
@@ -33,3 +34,22 @@ class Place:
     name: str
     lat: float
     lon: float
+
+
+@dataclass(frozen=True)
+class HourlySeries:
+    """Forecast for one place, one value per hour starting at `start` (UTC, a whole hour).
+
+    A value is None where the forecast has a gap. Nothing here guesses, so a gap can never turn
+    into calm weather. Wind and gusts are in mph, rain and snow in inches per hour.
+    """
+
+    start: datetime
+    wind_mph: tuple[float | None, ...]
+    gust_mph: tuple[float | None, ...]
+    rain_in: tuple[float | None, ...]
+    snow_in: tuple[float | None, ...]
+
+    @property
+    def hours(self) -> int:
+        return len(self.wind_mph)
