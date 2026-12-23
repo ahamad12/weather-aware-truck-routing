@@ -57,6 +57,11 @@ npm install
 npm run dev
 ```
 
+Request limits are per IP address: 6 trip plans and 60 place searches a minute, set by
+`TRIPS_RATE_LIMIT` and `PLACES_RATE_LIMIT` in `backend/.env`. Counts are kept in each server
+process, so several workers allow a little more. Planning a long trip can take about a minute, so
+run gunicorn with `--timeout 120`.
+
 ## Checks
 
 The backend tests need the database: run `npm run db` first.

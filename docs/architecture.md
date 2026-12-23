@@ -1,7 +1,7 @@
 # Architecture
 
-Status: the risk and ranking rules and the database tables are built and tested. The other
-backend modules are placeholders. Requirements, data model, API and screen are specified in [spec/](../spec/README.md).
+Status: the backend is built and tested up to the trip endpoint (`POST /api/trips`,
+`GET /api/trips/{id}`). The heatmap endpoint and the frontend are not built yet. Requirements, data model, API and screen are specified in [spec/](../spec/README.md).
 
 ## Backend request flow
 
@@ -11,6 +11,22 @@ urls -> view -> serializer (validate) -> trips/services/planner
                                               |                     |
                                       providers/routing     providers/weather
 ```
+
+`plan_trip` runs these steps in order, and saves only if every one works:
+
+1. Refuse an origin and destination under a mile apart, find the origin's time zone, turn the
+   departure into UTC, refuse a past departure or one beyond the forecast (before any routing call).
+2. `find_routes` for the load plus an assumed 35,000 lb empty truck: up to 3 distinct routes.
+3. `place_checkpoints` for each route (`PlannedCheckpoint`: mile, position, ETA from the router's
+   own progress marks).
+4. One `weather_at` call for every checkpoint of every route.
+5. `assess` each checkpoint, `summarise_route`, `recommend` (ranking and the reason).
+6. Notices, then one transaction that saves the trip, routes in rank order and checkpoints, each
+   with its own time zone.
+
+The output serializer builds the response from the saved rows, so opening a trip again gives the
+same answer as planning it. Request limits are per IP address and per minute (`trips/throttles.py`),
+counted in each server process's memory.
 
 | Layer            | May depend on             | Never does                       |
 | ---------------- | ------------------------- | -------------------------------- |

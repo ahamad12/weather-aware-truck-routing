@@ -49,3 +49,20 @@ share between any two kept routes, in either direction, within 150 m (the limit 
   and about 6 to 9 seconds at most here.
 - Kansas City to St. Louis only gets 3 routes by loosening to 60% (the second is 33% longer, the third 52%).
   Short trips have few real alternatives, which matches the earlier research.
+
+## Whole trips, live (task 8)
+
+Run on December 23, 2026 with `python manage.py try_trip`, which plans a trip through every step
+with live TomTom and Open-Meteo (35,000 lb load, 25 mile checkpoints, leaving 06:00 local the next
+day, or 3 days on for Seattle to Miami). Forecast weather was calm everywhere, so every mile was Low.
+
+| Trip                     | Routes | Generated | Checkpoints   | Time |
+| ------------------------ | ------ | --------- | ------------- | ---- |
+| Kansas City to St. Louis | 3      | 0         | 11, 13, 15    | 8 s  |
+| Denver to Chicago        | 3      | 1         | 42, 48, 48    | 16 s |
+| Seattle to Miami         | 3      | 0         | 136, 144, 144 | 46 s |
+
+Also checked against a running server with curl: a trip planned with `POST /api/trips` and opened
+with `GET /api/trips/{id}` gave byte-identical bodies; a past departure gave 400 with the field
+named; a malformed id gave 404; the seventh request in a minute gave 429 `too_many_requests`.
+Ranking under bad weather is covered by the tests with fake forecasts, not by this live run.

@@ -54,3 +54,20 @@ These are built into `spec/` and `backend/safety/`; change them there if rejecte
   trip notice `weather_estimated`. If all three fail the trip fails (`weather_unavailable`).
 - Not confirmed: that this relaxes R19. It was written as "error, never Low". The owner chose all
   three steps, in this order, on 23 Dec 2026.
+
+## Trip endpoint
+
+- Request limits per IP address: planning a trip 6 a minute (`TRIPS_RATE_LIMIT`), place search 60 a
+  minute (`PLACES_RATE_LIMIT`). Opening a saved trip is not limited. Counts live in each server
+  process, so with several workers the real limit is higher; set `NUM_PROXIES` behind a proxy so
+  the visitor's address is used, not the proxy's.
+- Planning a long trip is slow: Seattle to Miami took 46 s (routing, weather and saving). Run
+  gunicorn with `--timeout 120`, as its 30 s default would cut the request off.
+- ETAs include some traffic. `traffic=false` still reports about 150 s of traffic delay on a route,
+  so ETAs are close to, not exactly, free-flow times. Known limit.
+- Checkpoint time zones come from the checkpoint's position. A point over open water, such as a
+  long bridge, takes the zone of the checkpoint before it.
+- The empty truck weight (35,000 lb) is added to the load only for routing and the 80,000 lb notice.
+  Risk rules use the load alone, as the brief's thresholds are in load terms. Not confirmed by the owner.
+- The recommended route is the first ranked one unless it crosses No Travel weather; then there is
+  none, and the reason says not to drive.
