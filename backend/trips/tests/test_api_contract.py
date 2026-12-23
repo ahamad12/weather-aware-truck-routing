@@ -169,6 +169,70 @@ def test_a_missing_trip_matches_the_spec(client):
     )
 
 
+# GET /trips/{id}/heatmap -------------------------------------------------------------------
+
+
+@pytest.fixture
+def heatmap_forecast(monkeypatch):
+    from trips.services.heatmap import build_heatmap
+    from trips.tests.test_heatmap import FakeForecast
+
+    def use(**kwargs):
+        fake = FakeForecast(**kwargs)
+        monkeypatch.setattr(
+            "trips.views.build_heatmap", lambda trip: build_heatmap(trip, now=NOW, fetch=fake)
+        )
+
+    use()
+    return use
+
+
+def test_a_heatmap_matches_the_spec(client, heatmap_forecast):
+    trip_id = post(client).json()["id"]
+
+    check(client.get(f"/api/trips/{trip_id}/heatmap"), "/trips/{trip_id}/heatmap", "get", 200)
+
+
+def test_a_heatmap_with_empty_cells_matches_the_spec(client, heatmap_forecast):
+    heatmap_forecast(gaps={20, 21, 22, 23})
+    trip_id = post(client).json()["id"]
+
+    response = client.get(f"/api/trips/{trip_id}/heatmap")
+
+    check(response, "/trips/{trip_id}/heatmap", "get", 200)
+    assert None in response.json()["risk"][22]
+
+
+def test_a_missing_trips_heatmap_matches_the_spec(client, heatmap_forecast):
+    check(
+        client.get("/api/trips/00000000-0000-4000-8000-000000000000/heatmap"),
+        "/trips/{trip_id}/heatmap",
+        "get",
+        404,
+    )
+
+
+def test_a_failing_forecast_for_a_heatmap_matches_the_spec(client, monkeypatch, heatmap_forecast):
+    trip_id = post(client).json()["id"]
+
+    def fail(trip):
+        raise ProviderUnavailable("weather")
+
+    monkeypatch.setattr("trips.views.build_heatmap", fail)
+
+    check(client.get(f"/api/trips/{trip_id}/heatmap"), "/trips/{trip_id}/heatmap", "get", 503)
+
+
+def test_being_rate_limited_for_a_heatmap_matches_the_spec(client, monkeypatch, heatmap_forecast):
+    from trips.throttles import HeatmapThrottle
+
+    monkeypatch.setitem(HeatmapThrottle.THROTTLE_RATES, "heatmap", "1/min")
+    trip_id = post(client).json()["id"]
+    client.get(f"/api/trips/{trip_id}/heatmap")
+
+    check(client.get(f"/api/trips/{trip_id}/heatmap"), "/trips/{trip_id}/heatmap", "get", 429)
+
+
 # GET /places --------------------------------------------------------------------------------
 
 

@@ -9,11 +9,13 @@ from .serializers import (
     PlaceQuerySerializer,
     PlaceSerializer,
     TripRequestSerializer,
+    heatmap_to_dict,
     trip_to_dict,
 )
+from .services.heatmap import build_heatmap
 from .services.places import suggest_places
 from .services.planner import plan_trip
-from .throttles import PlacesThrottle, TripsThrottle
+from .throttles import HeatmapThrottle, PlacesThrottle, TripsThrottle
 
 
 @api_view(["GET"])
@@ -39,14 +41,24 @@ def trips(request):
     return Response(trip_to_dict(trip), status=201)
 
 
-@api_view(["GET"])
-def trip_detail(request, trip_id: str):
+def _saved_trip(trip_id: str) -> Trip:
+    """The trip with this id, or a 404."""
     try:
         key = uuid.UUID(trip_id)
     except ValueError:
         raise Http404 from None
     try:
-        trip = Trip.objects.get(pk=key)
+        return Trip.objects.get(pk=key)
     except Trip.DoesNotExist:
         raise Http404 from None
-    return Response(trip_to_dict(trip))
+
+
+@api_view(["GET"])
+def trip_detail(request, trip_id: str):
+    return Response(trip_to_dict(_saved_trip(trip_id)))
+
+
+@api_view(["GET"])
+@throttle_classes([HeatmapThrottle])
+def trip_heatmap(request, trip_id: str):
+    return Response(heatmap_to_dict(build_heatmap(_saved_trip(trip_id))))

@@ -71,3 +71,17 @@ These are built into `spec/` and `backend/safety/`; change them there if rejecte
   Risk rules use the load alone, as the brief's thresholds are in load terms. Not confirmed by the owner.
 - The recommended route is the first ranked one unless it crosses No Travel weather; then there is
   none, and the reason says not to drive.
+
+## Heatmap
+
+Defaults chosen while building it; none is confirmed by the owner.
+
+- The corridor is the grid cells the routes pass through plus one cell either side. Cells are a
+  whole number of 0.1 degrees, the smallest that needs at most 300: 0.3 degrees for Denver to
+  Omaha, 1.1 for New York to Los Angeles.
+- A cell takes the forecast at its centre, so on a long trip one value stands for a square about
+  75 miles across. A checkpoint can therefore differ from the cell around it.
+- A gap of up to 2 hours is filled as for a checkpoint. A longer gap, an hour past the end of the
+  forecast, or an hour before today (a trip opened later) is left clear. Unlike a checkpoint, the
+  heatmap does not fetch again or borrow a neighbouring cell.
+- 10 heatmaps a minute per IP address (`HEATMAP_RATE_LIMIT`). Responses are gzip compressed.

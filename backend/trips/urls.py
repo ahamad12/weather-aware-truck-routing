@@ -8,4 +8,5 @@ urlpatterns = [
     path("places", views.places, name="places"),
     path("trips", views.trips, name="trips"),
     path("trips/<str:trip_id>", views.trip_detail, name="trip-detail"),
+    path("trips/<str:trip_id>/heatmap", views.trip_heatmap, name="trip-heatmap"),
 ]

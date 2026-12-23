@@ -98,4 +98,5 @@ def test_the_real_default_limits_are_set_and_env_configurable():
 
     rates = settings.REST_FRAMEWORK["DEFAULT_THROTTLE_RATES"]
 
-    assert set(rates) == {"trips", "places"}
+    assert set(rates) == {"trips", "places", "heatmap"}
+    assert rates["heatmap"] == "10/min"

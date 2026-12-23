@@ -17,3 +17,9 @@ class PlacesThrottle(AnonRateThrottle):
     """Typing in the place box sends many small requests, so this limit is looser."""
 
     scope = "places"
+
+
+class HeatmapThrottle(AnonRateThrottle):
+    """A heatmap can look up the weather for 300 places, so it gets a limit of its own."""
+
+    scope = "heatmap"

@@ -24,6 +24,8 @@ INSTALLED_APPS = [
 
 MIDDLEWARE = [
     "django.middleware.security.SecurityMiddleware",
+    # The heatmap is a few hundred kilobytes of numbers, which compress to a fraction of that.
+    "django.middleware.gzip.GZipMiddleware",
     "corsheaders.middleware.CorsMiddleware",
     "django.middleware.common.CommonMiddleware",
 ]
@@ -49,6 +51,7 @@ REST_FRAMEWORK = {
     "DEFAULT_THROTTLE_RATES": {
         "trips": env("TRIPS_RATE_LIMIT", default="6/min"),
         "places": env("PLACES_RATE_LIMIT", default="60/min"),
+        "heatmap": env("HEATMAP_RATE_LIMIT", default="10/min"),
     },
     # Behind a hosting proxy, set this to the number of proxies so the real address is used.
     "NUM_PROXIES": env.int("NUM_PROXIES", default=None),

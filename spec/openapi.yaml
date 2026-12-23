@@ -80,6 +80,7 @@ paths:
             application/json:
               schema: { $ref: '#/components/schemas/Heatmap' }
         '404': { $ref: '#/components/responses/NotFound' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
         '503': { $ref: '#/components/responses/ServiceUnavailable' }
 components:
   parameters:

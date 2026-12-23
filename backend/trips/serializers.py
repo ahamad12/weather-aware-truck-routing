@@ -10,6 +10,7 @@ from safety.risk import RiskLevel
 
 from .domain import TripInput
 from .models import Checkpoint, Route, Trip
+from .services.heatmap import Heatmap
 
 INTERVAL_CHOICES = (10, 25, 50)
 MAX_LOAD_LB = 80_000
@@ -133,6 +134,19 @@ def _route(route: Route) -> dict:
         },
         "geometry": route.geometry,
         "checkpoints": [_checkpoint(c) for c in route.checkpoints.all()],
+    }
+
+
+def heatmap_to_dict(heatmap: Heatmap) -> dict:
+    """A heatmap in the shape of the API's `Heatmap`. Cells are longitude first, as in GeoJSON."""
+    return {
+        "start_at": _iso(heatmap.start_at),
+        "cell_size_degrees": heatmap.cell_size_degrees,
+        "cells": [[lon, lat] for lat, lon in heatmap.cells],
+        "risk": heatmap.risk,
+        "wind_mph": heatmap.wind_mph,
+        "rain_in_per_hr": heatmap.rain_in_per_hr,
+        "snow_in_per_hr": heatmap.snow_in_per_hr,
     }
 
 
