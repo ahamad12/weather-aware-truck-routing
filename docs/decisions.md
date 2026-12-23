@@ -34,3 +34,23 @@ These are built into `spec/` and `backend/safety/`; change them there if rejecte
 - A value on a shared edge takes the higher band (rain 0.25 is High), and gaps belong to the
   band below (wind 34.6 is Moderate). No Travel is strictly above 1.00 rain and 3.0 snow.
 - Load rules apply strictly above 30,000 and 40,000 lb.
+
+## Weather interpretation
+
+- Rain is Open-Meteo's `rain` plus `showers`. `rain` alone leaves out the showers of a storm, so a
+  thunderstorm would score too low. If either part has a gap, the sum has a gap.
+- Open-Meteo stamps gusts, rain and snow at the _end_ of the hour they describe, and wind at the
+  moment of the stamp. So wind is blended between the readings either side of the ETA, and the
+  other three come from the hour that contains the ETA: 14:20 uses the 15:00 stamp. An ETA exactly
+  on the hour uses that hour's stamp, so 15:00 uses 15:00.
+- The forecast reaches the end of the 16th day counting today, in UTC (23 Dec to 7 Jan, as seen on
+  23 Dec). An ETA whose stamp is after that is refused as `beyond_forecast`, before any request.
+- Forecasts are saved per 0.1 degree cell for one hour, and reused only if they cover every hour a
+  trip needs. A gap is saved as a gap.
+- A gap in a needed hour is handled in a fixed order: fetch that cell again (ignoring the saved
+  copy, with 3 hours either side); fill a gap of up to 2 hours with the larger of the real values
+  either side, which for wind, gusts, rain and snow is the worse one, so a guess never looks calmer
+  than its neighbours; use the nearest of the 8 neighbouring cells. Each of the last two sets the
+  trip notice `weather_estimated`. If all three fail the trip fails (`weather_unavailable`).
+- Not confirmed: that this relaxes R19. It was written as "error, never Low". The owner chose all
+  three steps, in this order, on 23 Dec 2026.

@@ -23,24 +23,25 @@
 
 ## Checkpoints and weather
 
-| #   | Requirement                                                                                                                                                                                                                      | From                              |
-| --- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------- |
-| R10 | Checkpoints sit at mile 0, then every chosen distance, then at the destination. Each has an ETA from the travel time along the route, without rest stops                                                                         | Brief; no rest stops is a default |
-| R11 | Weather is the forecast for that place at that ETA. Wind is interpolated between hours. Gusts, rain and snow use the forecast hour that contains the ETA. If any checkpoint has no forecast, the trip fails with a clear message | Brief; hour choice is a default   |
+| #   | Requirement                                                                                                                                                                                            | From                              |
+| --- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | --------------------------------- |
+| R10 | Checkpoints sit at mile 0, then every chosen distance, then at the destination. Each has an ETA from the travel time along the route, without rest stops                                               | Brief; no rest stops is a default |
+| R11 | Weather is the forecast for that place at that ETA. Wind is interpolated between hours. Gusts, rain and snow use the forecast hour that contains the ETA. A gap in the forecast is handled as R19 says | Brief; hour choice is a default   |
+| R36 | If any checkpoint's weather is an estimate under R19, the trip carries the notice `weather_estimated`, so the driver knows some risk levels are not the exact forecast                                 | Default                           |
 
 ## Risk
 
-| #   | Requirement                                                                                                 | From    |
-| --- | ----------------------------------------------------------------------------------------------------------- | ------- |
-| R12 | Wind: Moderate from 25 mph, High from 35, Severe from 45, No Travel from 55                                 | Brief   |
-| R13 | Rain in inches an hour: Moderate from 0.10, High from 0.25, Severe from 0.50, No Travel above 1.00          | Brief   |
-| R14 | Snow in inches an hour: Moderate from 0.5, High from 1.0, Severe from 2.0, No Travel above 3.0              | Brief   |
-| R15 | Severe wind with a load above 30,000 lb becomes No Travel                                                   | Brief   |
-| R16 | High wind with a load above 40,000 lb becomes Severe                                                        | Brief   |
-| R17 | A checkpoint's level is the worst of its wind, rain and snow levels                                         | Default |
-| R18 | Sustained wind sets the wind level. A gust in a worse band only adds a warning                              | Default |
-| R19 | Missing or invalid weather is an error, never Low                                                           | Default |
-| R35 | A load of 10,000 lb or less in wind or gusts of 35 mph or more adds a warning and does not change the level | Default |
+| #   | Requirement                                                                                                                                                                                                                                                                                          | From    |
+| --- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------- |
+| R12 | Wind: Moderate from 25 mph, High from 35, Severe from 45, No Travel from 55                                                                                                                                                                                                                          | Brief   |
+| R13 | Rain in inches an hour: Moderate from 0.10, High from 0.25, Severe from 0.50, No Travel above 1.00                                                                                                                                                                                                   | Brief   |
+| R14 | Snow in inches an hour: Moderate from 0.5, High from 1.0, Severe from 2.0, No Travel above 3.0                                                                                                                                                                                                       | Brief   |
+| R15 | Severe wind with a load above 30,000 lb becomes No Travel                                                                                                                                                                                                                                            | Brief   |
+| R16 | High wind with a load above 40,000 lb becomes Severe                                                                                                                                                                                                                                                 | Brief   |
+| R17 | A checkpoint's level is the worst of its wind, rain and snow levels                                                                                                                                                                                                                                  | Default |
+| R18 | Sustained wind sets the wind level. A gust in a worse band only adds a warning                                                                                                                                                                                                                       | Default |
+| R19 | Missing or invalid weather is never scored as Low. A gap is handled in this order: fetch the place again; fill a gap of up to 2 hours with the worse of the real hours either side; use the nearest neighbouring 0.1 degree cell. If none of that gives weather, the trip fails with a clear message | Default |
+| R35 | A load of 10,000 lb or less in wind or gusts of 35 mph or more adds a warning and does not change the level                                                                                                                                                                                          | Default |
 
 ## Ranking
 

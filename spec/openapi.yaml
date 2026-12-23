@@ -168,8 +168,12 @@ components:
         reason: { type: string }
         notices:
           type: array
-          description: Things the driver should know, such as fewer than 3 routes or an overweight truck
-          items: { type: string, enum: [fewer_than_three_routes, over_80000_lb_total] }
+          description: >
+            Things the driver should know, such as fewer than 3 routes, an overweight truck, or
+            weather that is an estimate because the forecast had a gap
+          items:
+            type: string
+            enum: [fewer_than_three_routes, over_80000_lb_total, weather_estimated]
         routes:
           type: array
           description: Best first

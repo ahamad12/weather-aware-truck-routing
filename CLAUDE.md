@@ -25,7 +25,8 @@ React + Django take-home assessment. Priority: correctness and clarity over extr
 - Frontend code is layered under `frontend/src/` (components, hooks, services, constants, types),
   imported through the `@/` alias, with tests in `src/__tests__/` mirroring the source.
 - Every risk rule and ranking tie-break has a test.
-- Missing weather is an error, never Low risk.
+- Missing weather is never scored as Low. Gaps follow R19: fetch again, fill a short gap with the
+  worse neighbouring hour (flagged as estimated), then use a neighbouring cell, else it is an error.
 - When code and spec disagree, fix one of them in the same change.
 - API keys stay in `backend/.env`; never commit them or paste them in chat.
 
