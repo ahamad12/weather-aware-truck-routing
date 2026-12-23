@@ -4,9 +4,15 @@ import type { Bounds, FeatureCollection, LineFeature, PointFeature, Position } f
 import type { RiskLevelName, Trip } from '@/types/trips'
 
 export type RouteLineProperties = { routeId: number; selected: boolean }
-export type SegmentProperties = { level: RiskLevelName; color: string }
+export type SegmentProperties = {
+  routeId: number
+  selected: boolean
+  level: RiskLevelName
+  color: string
+}
 export type CheckpointProperties = {
   routeId: number
+  selected: boolean
   index: number
   level: RiskLevelName
   color: string
@@ -28,38 +34,42 @@ export function routeLines(trip: Trip, selectedRouteId: number | undefined) {
   )
 }
 
-/** The selected route cut into pieces coloured by risk level. */
-export function selectedRouteSegments(trip: Trip, selectedRouteId: number | undefined) {
-  const route = trip.routes.find((r) => r.id === selectedRouteId)
-  if (!route) return collection<LineFeature<SegmentProperties>>([])
-  const segments = splitRouteByRisk(
-    route.geometry.coordinates,
-    route.distance_miles,
-    route.checkpoints,
-  )
+/** Every route cut into pieces coloured by risk level, marking the selected one. */
+export function riskSegments(trip: Trip, selectedRouteId: number | undefined) {
   return collection<LineFeature<SegmentProperties>>(
-    segments.map((segment) => ({
-      type: 'Feature',
-      properties: { level: segment.level, color: RISK_STYLE[segment.level].hex },
-      geometry: { type: 'LineString', coordinates: segment.coordinates },
-    })),
+    trip.routes.flatMap((route) =>
+      splitRouteByRisk(route.geometry.coordinates, route.distance_miles, route.checkpoints).map(
+        (segment): LineFeature<SegmentProperties> => ({
+          type: 'Feature',
+          properties: {
+            routeId: route.id,
+            selected: route.id === selectedRouteId,
+            level: segment.level,
+            color: RISK_STYLE[segment.level].hex,
+          },
+          geometry: { type: 'LineString', coordinates: segment.coordinates },
+        }),
+      ),
+    ),
   )
 }
 
-/** The checkpoints of the selected route. `index` finds the checkpoint again on a click. */
+/** Every checkpoint of every route. `routeId` and `index` find it again on a click. */
 export function checkpointPoints(trip: Trip, selectedRouteId: number | undefined) {
-  const route = trip.routes.find((r) => r.id === selectedRouteId)
   return collection<PointFeature<CheckpointProperties>>(
-    (route?.checkpoints ?? []).map((checkpoint, index) => ({
-      type: 'Feature',
-      properties: {
-        routeId: route!.id,
-        index,
-        level: checkpoint.level,
-        color: RISK_STYLE[checkpoint.level].hex,
-      },
-      geometry: { type: 'Point', coordinates: [checkpoint.lon, checkpoint.lat] },
-    })),
+    trip.routes.flatMap((route) =>
+      route.checkpoints.map((checkpoint, index): PointFeature<CheckpointProperties> => ({
+        type: 'Feature',
+        properties: {
+          routeId: route.id,
+          selected: route.id === selectedRouteId,
+          index,
+          level: checkpoint.level,
+          color: RISK_STYLE[checkpoint.level].hex,
+        },
+        geometry: { type: 'Point', coordinates: [checkpoint.lon, checkpoint.lat] },
+      })),
+    ),
   )
 }
 

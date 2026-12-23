@@ -93,6 +93,7 @@ describe('what the map shows', () => {
 
     expect(screen.getByText('0')).toBeInTheDocument()
     expect(screen.getByText('60+ mph')).toBeInTheDocument()
+    expect(screen.getByTestId('ramp').children).toHaveLength(5)
     expect(screen.queryByText(/Worst on the map/)).not.toBeInTheDocument()
   })
 

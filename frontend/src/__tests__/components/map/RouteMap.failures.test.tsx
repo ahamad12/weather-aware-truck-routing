@@ -2,6 +2,7 @@ import { act, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { RouteMap } from '@/components/map/RouteMap'
+import { PLAIN_STYLE } from '@/constants/map'
 import { FakeMap, resetFakes } from '@/__tests__/fakeMaplibre'
 import { makeTrip } from '@/__tests__/fixtures/trips'
 
@@ -30,7 +31,11 @@ describe('when the background map cannot be fetched', () => {
     act(() => map.fire('error'))
     act(() => map.fire('load'))
 
-    expect(map.setStyle).toHaveBeenCalledOnce()
+    // The navy transform waits for the failed style to load, which it never will, so it is left off.
+    expect(map.setStyle).toHaveBeenCalledExactlyOnceWith(PLAIN_STYLE, {
+      diff: false,
+      transformStyle: undefined,
+    })
     expect(screen.getByRole('alert')).toHaveTextContent('The background map could not load')
     expect(map.data('route-lines')).toBeDefined()
   })

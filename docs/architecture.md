@@ -1,7 +1,7 @@
 # Architecture
 
-Status: the backend is built and tested up to the trip endpoint (`POST /api/trips`,
-`GET /api/trips/{id}`). The heatmap endpoint and the frontend are not built yet. Requirements, data model, API and screen are specified in [spec/](../spec/README.md).
+The backend and the React app are both built. Requirements, data model, API and screen are specified in
+[spec/](../spec/README.md).
 
 ## Backend request flow
 

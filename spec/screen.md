@@ -4,17 +4,21 @@ One screen. The driver sees which route to take, why, and where the bad weather 
 
 ## Layout
 
-| Area                                   | Desktop                         | Phone                   |
-| -------------------------------------- | ------------------------------- | ----------------------- |
-| Trip form, recommendation, route cards | Left panel, 380 px, scrolls     | Below the map           |
-| Map                                    | Fills the rest                  | Top half, stays in view |
-| Heatmap controls                       | Bar along the bottom of the map | Same, under the map     |
+| Area                                   | Desktop and tablet                                                | Phone                  |
+| -------------------------------------- | ----------------------------------------------------------------- | ---------------------- |
+| Map                                    | Fills the window                                                  | Top 40%, stays in view |
+| Heatmap controls                       | Floating along the bottom of the map                              | Under the map          |
+| Trip form, recommendation, route cards | Separate cards floating on the left, 380 px (tablet 320), scrolls | Below the controls     |
+
+Routes, popups and messages keep clear of the floating panels.
+
+So the screen explains itself: origin and destination carry the map's A and B marks; the recommendation reads "Take Route N" with drive time, distance and arrival; each route says how much longer it is than the fastest; the time bar names what its colours mean and what the lines and dots are. The checkpoint list is grouped into stretches of road at the same level. The map draws every checkpoint of every route at every zoom, so risk can be compared without selecting; a popup names its route. Pointing at (or tapping) a square of the heatmap shows its forecast; a strip over the time labels shows the worst risk at every hour; pointing at a route in the list outlines it in teal; a button brings the whole trip back into view.
 
 After a trip is planned, the form folds to one line with an Edit button.
 
 ## Parts
 
-- **Form:** origin and destination with suggestions, departure, load, and 10 / 25 / 50 miles as three buttons.
+- **Form:** origin and destination with suggestions, departure (a date from a calendar and a time in half hours), load, and 10 / 25 / 50 miles as three buttons.
 - **Recommendation:** route name, time, distance and the reason. When no route is safe it turns into a "Do not drive" warning.
 - **Route card:** rank, time, distance, a bar of miles by risk level, miles of Severe and No Travel in words, and a "Generated" label where it applies. Selecting a card selects the route on the map, and the reverse.
 - **Checkpoint popup:** mile, ETA in local time, level, wind, gusts, rain and snow, what set the level, and any gust or light-load warning.
@@ -23,21 +27,22 @@ After a trip is planned, the form folds to one line with an Edit button.
 
 ## Risk colours
 
-Colour is never the only signal: the level name is always beside it or in the popup.
+Colour is never the only signal: the level name is always beside it or in the popup. The screen is
+dark, so Severe and No Travel are light enough to be seen on navy.
 
 | Level     | Colour    |
 | --------- | --------- |
 | Low       | `#2E9E5B` |
 | Moderate  | `#E3B505` |
 | High      | `#F07F13` |
-| Severe    | `#D7263D` |
-| No Travel | `#5B1A8B` |
+| Severe    | `#E5384F` |
+| No Travel | `#B57BE8` |
 
 ## Map layers, bottom to top
 
-1. Base map
-2. Heatmap: one small canvas image, repainted as the slider moves
-3. Unselected routes: grey, thinner
+1. Base map: dark, recoloured navy
+2. Heatmap: one small canvas image of separate rounded squares, calm ones faint, repainted as the slider moves
+3. Unselected routes: coloured by risk, thinner and dimmer, with small checkpoint dots
 4. Selected route: coloured by risk along its length
 5. Checkpoints of the selected route
 6. Origin and destination

@@ -30,8 +30,9 @@ export class FakeMap {
   addControl = vi.fn<(control: unknown, position: string) => void>()
   rendered: unknown[] = []
   canvas = { style: { cursor: '' } }
+  setPaintProperty = vi.fn<(layer: string, name: string, value: unknown) => void>()
   triggerRepaint = vi.fn<() => void>()
-  setStyle = vi.fn<(style: unknown) => void>()
+  setStyle = vi.fn<(style: unknown, options?: unknown) => void>()
 
   constructor(options: Record<string, unknown>) {
     if (FakeMap.failNext) {
@@ -100,6 +101,7 @@ export class FakeMap {
 export class FakePopup {
   static instances: FakePopup[] = []
   lngLat: unknown
+  options: unknown
   content: HTMLElement | undefined
   handlers: Record<string, () => void> = {}
   remove = vi.fn<() => FakePopup>(() => {
@@ -107,7 +109,8 @@ export class FakePopup {
     this.handlers.close?.()
     return this
   })
-  constructor() {
+  constructor(options?: unknown) {
+    this.options = options
     FakePopup.instances.push(this)
   }
   setLngLat(lngLat: unknown) {

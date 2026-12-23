@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest'
-import { buildRaster, cellColors, hourAt, paintRaster, worstLevelAt } from '@/lib/heatmap'
+import {
+  buildRaster,
+  cellColors,
+  hourAt,
+  paintRaster,
+  rampSteps,
+  worstLevelAt,
+} from '@/lib/heatmap'
 import { RISK_STYLE } from '@/lib/risk'
 import { hourly, makeHeatmap } from '@/__tests__/fixtures/heatmap'
 
@@ -166,5 +173,37 @@ describe('hourAt', () => {
   it('is that many hours after departure', () => {
     expect(hourAt('2026-12-24T13:00:00Z', 0)).toBe('2026-12-24T13:00:00.000Z')
     expect(hourAt('2026-12-24T13:00:00Z', 48)).toBe('2026-12-26T13:00:00.000Z')
+  })
+})
+
+describe('the heatmap on a dark map', () => {
+  const brightness = ([r = 0, g = 0, b = 0]: number[]) => r + g + b
+
+  it.each(['wind', 'rain', 'snow'] as const)('draws worse %s lighter', (mode) => {
+    const colors = cellColors(makeHeatmap(), mode, 0)
+    const [calm, middle, most] = [0, 1, 2].map((i) => brightness(cell(colors, i).slice(0, 3)))
+
+    expect(middle).toBeGreaterThan(calm ?? 0)
+    expect(most).toBeGreaterThan(middle ?? 0)
+  })
+
+  it('makes each worse risk level at least as solid as High, and High more than calm', () => {
+    const levels = makeHeatmap({ risk: hourly([1, 2, 3], { 1: [4, 5, 1] }) })
+    const alpha = (hour: number, i: number) => cell(cellColors(levels, 'risk', hour), i)[3] ?? 0
+
+    expect(alpha(0, 2)).toBeGreaterThan(alpha(0, 0))
+    expect(alpha(1, 0)).toBeGreaterThan(alpha(0, 2))
+    expect(alpha(1, 1)).toBeGreaterThan(alpha(0, 2))
+  })
+})
+
+describe('rampSteps', () => {
+  it('runs from the calm shade to the worst, in the colours the map draws', () => {
+    const steps = rampSteps(5)
+    const colors = cellColors(makeHeatmap({ wind_mph: hourly([0, 30, 60]) }), 'wind', 0)
+    const drawn = [0, 1, 2].map((i) => `rgb(${cell(colors, i).slice(0, 3).join(' ')})`)
+
+    expect(steps).toHaveLength(5)
+    expect([steps[0], steps[2], steps[4]]).toEqual(drawn)
   })
 })

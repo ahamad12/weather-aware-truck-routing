@@ -2,6 +2,7 @@ import { fireEvent, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import App from '@/App'
+import type { Panels } from '@/lib/mapInsets'
 import { ApiRequestError } from '@/services/api/apiClient'
 import { searchPlaces } from '@/services/places/placesService'
 import { getHeatmap, getTrip, planTrip } from '@/services/trips/tripsService'
@@ -10,6 +11,9 @@ import type { ErrorCode, Trip } from '@/types/trips'
 import { makeHeatmap } from '@/__tests__/fixtures/heatmap'
 import { makeRoute, makeTrip } from '@/__tests__/fixtures/trips'
 import { renderWithClient } from '@/__tests__/testUtils'
+
+// What the page last told the map about the panels over it.
+const shown = vi.hoisted((): { panels?: Panels } => ({}))
 
 vi.mock('@/services/places/placesService')
 vi.mock('@/services/trips/tripsService')
@@ -21,9 +25,13 @@ vi.mock('@/components/map/RouteMap', () => ({
     onSelectRoute: (id: number) => void
     heatmap?: { start_at: string }
     heatmapMode?: string
+    panels?: Panels
   }) => (
     <div
       data-testid="map"
+      ref={() => {
+        shown.panels = props.panels
+      }}
       data-trip={props.trip?.id ?? ''}
       data-selected={props.selectedRouteId ?? ''}
       data-heatmap={props.heatmap?.start_at ?? ''}
@@ -94,6 +102,21 @@ describe('the page structure', () => {
     expect(screen.getByRole('main')).toBeInTheDocument()
     expect(screen.getByRole('complementary', { name: 'Trip planner' })).toBeInTheDocument()
     expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1)
+  })
+})
+
+describe('the floating layout', () => {
+  it('puts the planner, map and time bar straight into the page, with the map told where', async () => {
+    await planned()
+    const main = screen.getByRole('main')
+    const planner = screen.getByRole('complementary', { name: 'Trip planner' })
+    const bar = await screen.findByRole('region', { name: 'Weather map' })
+
+    expect(planner.parentElement).toBe(main)
+    expect(map().parentElement?.parentElement).toBe(main)
+    expect(bar.parentElement?.parentElement).toBe(main)
+    expect(shown.panels?.side.current).toBe(planner)
+    expect(shown.panels?.bottom.current).toBe(bar.parentElement)
   })
 })
 
@@ -305,7 +328,10 @@ describe('when something fails', () => {
     await planRoutes()
 
     expect(await screen.findByText('Pick a time that has not passed.')).toBeInTheDocument()
-    expect(screen.getByLabelText('Departure (origin local time)')).toBeInvalid()
+    expect(screen.getByRole('button', { name: /^Departure date/ })).toHaveAttribute(
+      'aria-invalid',
+      'true',
+    )
     expect(screen.queryByRole('alert')).not.toBeInTheDocument()
   })
 
@@ -370,7 +396,8 @@ describe('opening a trip from the address', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Edit' }))
 
     expect(screen.getByLabelText('Load weight (lb)')).toHaveValue(22000)
-    expect(screen.getByLabelText('Departure (origin local time)')).toHaveValue('2026-12-24T06:00')
+    expect(screen.getByRole('button', { name: /December 24/ })).toBeInTheDocument()
+    expect(screen.getByRole('combobox', { name: 'Departure time' })).toHaveTextContent('6:00 AM')
   })
 
   it('says a trip was not found, and offers to plan a new one', async () => {

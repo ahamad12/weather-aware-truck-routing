@@ -6,7 +6,7 @@ import { ApiRequestError } from '@/services/api/apiClient'
 import { searchPlaces } from '@/services/places/placesService'
 import type { Place } from '@/types/places'
 import type { TripRequest } from '@/types/trips'
-import { renderWithClient } from '@/__tests__/testUtils'
+import { pickDeparture, renderWithClient, tomorrow } from '@/__tests__/testUtils'
 
 vi.mock('@/services/places/placesService')
 
@@ -28,8 +28,7 @@ async function pick(label: string, typed: string, name: string) {
 async function fillIn(load = '35000') {
   await pick('Origin', 'den', 'Denver, Colorado')
   await pick('Destination', 'chi', 'Chicago, Illinois')
-  await userEvent.clear(screen.getByLabelText('Departure (origin local time)'))
-  await userEvent.type(screen.getByLabelText('Departure (origin local time)'), '2026-12-24T06:00')
+  await pickDeparture(tomorrow(), '6:00 AM')
   await userEvent.type(screen.getByLabelText('Load weight (lb)'), load)
 }
 
@@ -47,7 +46,7 @@ describe('TripForm', () => {
 
     expect(screen.getByLabelText('Origin')).toBeInTheDocument()
     expect(screen.getByLabelText('Destination')).toBeInTheDocument()
-    expect(screen.getByLabelText('Departure (origin local time)')).toBeInTheDocument()
+    expect(screen.getByRole('group', { name: 'Departure (origin local time)' })).toBeInTheDocument()
     expect(screen.getByLabelText('Load weight (lb)')).toBeInTheDocument()
   })
 
@@ -104,8 +103,10 @@ describe('TripForm', () => {
       />,
     )
 
-    const input = screen.getByLabelText<HTMLInputElement>('Departure (origin local time)')
-    expect(input.value).toMatch(/^\d{4}-\d{2}-\d{2}T\d{2}:00$/)
+    expect(screen.getByRole('button', { name: /^Departure date: \w+day, / })).toBeInTheDocument()
+    expect(screen.getByRole('combobox', { name: 'Departure time' })).toHaveTextContent(
+      /^\d{1,2}:00 [AP]M$/,
+    )
   })
 
   it('sends the trip as the API expects it', async () => {
@@ -119,7 +120,7 @@ describe('TripForm', () => {
     expect(onSubmit).toHaveBeenCalledExactlyOnceWith({
       origin: DENVER,
       destination: CHICAGO,
-      departure_local: '2026-12-24T06:00',
+      departure_local: `${tomorrow()}T06:00`,
       load_lb: 35000,
       interval_miles: 50,
     })
@@ -142,9 +143,9 @@ describe('TripForm', () => {
         onSubmit={vi.fn<(request: TripRequest) => void>()}
         pending={false}
         apiError={null}
+        initial={{ origin: null, destination: null, departure: '', load: '', interval: 25 }}
       />,
     )
-    await userEvent.clear(screen.getByLabelText('Departure (origin local time)'))
 
     await submit()
 
@@ -242,7 +243,10 @@ describe('TripForm', () => {
     expect(
       screen.getByText('Ensure this value is greater than or equal to 24.'),
     ).toBeInTheDocument()
-    expect(screen.getByLabelText('Departure (origin local time)')).toBeInvalid()
+    expect(screen.getByRole('button', { name: /^Departure date/ })).toHaveAttribute(
+      'aria-invalid',
+      'true',
+    )
   })
 
   it('keeps what was typed after a failure', async () => {
@@ -289,7 +293,8 @@ describe('TripForm starting values', () => {
 
     expect(screen.getByLabelText('Origin')).toHaveValue('Denver, Colorado')
     expect(screen.getByLabelText('Destination')).toHaveValue('Chicago, Illinois')
-    expect(screen.getByLabelText('Departure (origin local time)')).toHaveValue('2026-12-24T06:00')
+    expect(screen.getByRole('button', { name: /December 24/ })).toBeInTheDocument()
+    expect(screen.getByRole('combobox', { name: 'Departure time' })).toHaveTextContent('6:00 AM')
     expect(screen.getByLabelText('Load weight (lb)')).toHaveValue(22000)
     expect(screen.getByRole('button', { name: '50 miles' })).toHaveAttribute('aria-pressed', 'true')
   })

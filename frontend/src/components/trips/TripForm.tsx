@@ -1,9 +1,12 @@
+import { Loader2 } from 'lucide-react'
 import { useState } from 'react'
+import { Endpoint } from '@/components/app/Endpoint'
+import { SegmentedControl } from '@/components/app/SegmentedControl'
+import { DepartureField } from '@/components/trips/DepartureField'
 import { PlaceCombobox } from '@/components/trips/PlaceCombobox'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
-import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
 import {
   CHECKPOINT_DISTANCES,
   DEFAULT_CHECKPOINT_DISTANCE,
@@ -86,9 +89,10 @@ export function TripForm({ onSubmit, pending, apiError, initial }: Props) {
         onSubmit(result.request)
       }}
     >
-      <fieldset disabled={pending} className="grid gap-4 border-0 p-0">
+      <fieldset disabled={pending} className="grid gap-4 p-0">
         <PlaceCombobox
           label="Origin"
+          marker={<Endpoint letter="A" />}
           placeholder="Chicago, Illinois"
           value={values.origin}
           onChange={(place) => change('origin', place)}
@@ -97,6 +101,7 @@ export function TripForm({ onSubmit, pending, apiError, initial }: Props) {
         />
         <PlaceCombobox
           label="Destination"
+          marker={<Endpoint letter="B" />}
           placeholder="Denver, Colorado"
           value={values.destination}
           onChange={(place) => change('destination', place)}
@@ -104,18 +109,12 @@ export function TripForm({ onSubmit, pending, apiError, initial }: Props) {
           disabled={pending}
         />
 
-        <div className="grid gap-1.5">
-          <Label htmlFor="departure">Departure (origin local time)</Label>
-          <Input
-            id="departure"
-            type="datetime-local"
-            value={values.departure}
-            onChange={(event) => change('departure', event.target.value)}
-            aria-invalid={errors.departure ? true : undefined}
-            aria-describedby={errors.departure ? 'departure-error' : undefined}
-          />
-          <FieldError id="departure-error" message={errors.departure} />
-        </div>
+        <DepartureField
+          value={values.departure}
+          onChange={(departure) => change('departure', departure)}
+          error={errors.departure}
+          disabled={pending}
+        />
 
         <div className="grid gap-1.5">
           <Label htmlFor="load">Load weight (lb)</Label>
@@ -144,32 +143,29 @@ export function TripForm({ onSubmit, pending, apiError, initial }: Props) {
           <span id="interval-label" className="text-sm leading-none font-medium">
             Miles between checkpoints
           </span>
-          <ToggleGroup
+          <SegmentedControl
             aria-labelledby="interval-label"
-            variant="outline"
-            value={[String(values.interval)]}
-            onValueChange={(next) => {
-              // Pressing the chosen one again would clear it, and one must always be chosen.
-              const miles = CHECKPOINT_DISTANCES.find((option) => String(option) === next[0])
+            aria-describedby="interval-help"
+            options={CHECKPOINT_DISTANCES.map((miles) => ({
+              value: String(miles),
+              label: `${miles} mi`,
+              name: `${miles} miles`,
+            }))}
+            value={String(values.interval)}
+            onChange={(next) => {
+              const miles = CHECKPOINT_DISTANCES.find((option) => String(option) === next)
               if (miles !== undefined) change('interval', miles)
             }}
-          >
-            {CHECKPOINT_DISTANCES.map((miles) => (
-              <ToggleGroupItem
-                key={miles}
-                value={String(miles)}
-                aria-label={`${miles} miles`}
-                className="h-9 min-w-14 aria-pressed:border-primary aria-pressed:bg-primary aria-pressed:text-primary-foreground"
-              >
-                {miles}
-              </ToggleGroupItem>
-            ))}
-          </ToggleGroup>
+          />
+          <p id="interval-help" className="text-xs text-muted-foreground">
+            The forecast is checked this often along each route.
+          </p>
           <FieldError id="interval-error" message={errors.interval} />
         </div>
       </fieldset>
 
       <Button type="submit" disabled={pending}>
+        {pending && <Loader2 aria-hidden className="motion-safe:animate-spin" />}
         {pending ? 'Planning…' : 'Plan routes'}
       </Button>
       {pending && (

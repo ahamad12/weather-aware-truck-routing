@@ -17,8 +17,11 @@ function LevelTag({ level }: { level: RiskLevelName }) {
 export function CheckpointPopup({
   checkpoint,
   showHeading = true,
+  route,
 }: {
   checkpoint: Checkpoint
+  /** The route's number, for a popup on the map where several routes have checkpoints */
+  route?: number
   /** Left out where the mile is already shown just above, as in the checkpoint list */
   showHeading?: boolean
 }) {
@@ -26,18 +29,20 @@ export function CheckpointPopup({
   const warnings = warningsFor(checkpoint)
 
   return (
-    <div className="grid min-w-52 gap-1.5 text-sm text-slate-900">
+    <div className="grid min-w-52 gap-2 text-sm text-foreground motion-safe:animate-in motion-safe:fade-in-0">
       {showHeading && (
-        <h3 className="text-base font-semibold">Mile {Math.round(checkpoint.mile)}</h3>
+        <h3 className="text-lg leading-none font-bold">
+          {route === undefined ? 'Mile' : `Route ${route}, mile`} {Math.round(checkpoint.mile)}
+        </h3>
       )}
       <p>{formatEta(checkpoint.eta, checkpoint.time_zone)}</p>
-      <p className="flex flex-wrap items-center gap-x-2">
+      <p className="flex flex-wrap items-center gap-x-2 rounded-md bg-well p-2">
         <LevelTag level={checkpoint.level} />
-        <span className="text-slate-600">
+        <span className="text-muted-foreground">
           {setBy.length === 0 ? 'All weather is Low' : `Set by ${setBy.join(' and ')}`}
         </span>
       </p>
-      <ul aria-label="Weather" className="grid gap-0.5">
+      <ul aria-label="Weather" className="grid gap-1">
         <li className="flex justify-between gap-3">
           <span>Wind {Math.round(checkpoint.wind_mph)} mph</span>
           <LevelTag level={checkpoint.wind_level} />
@@ -53,7 +58,10 @@ export function CheckpointPopup({
         </li>
       </ul>
       {warnings.length > 0 && (
-        <ul aria-label="Warnings" className="grid gap-1 rounded-md bg-amber-50 p-2 text-amber-900">
+        <ul
+          aria-label="Warnings"
+          className="grid gap-1 rounded-md bg-warning-surface p-2 text-warning-foreground"
+        >
           {warnings.map((warning) => (
             <li key={warning}>{warning}</li>
           ))}

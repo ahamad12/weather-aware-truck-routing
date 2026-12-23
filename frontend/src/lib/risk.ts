@@ -17,8 +17,8 @@ export const RISK_STYLE: Record<RiskLevelName, { label: string; bar: string; hex
   low: { label: 'Low', bar: 'bg-risk-low', hex: '#2E9E5B' },
   moderate: { label: 'Moderate', bar: 'bg-risk-moderate', hex: '#E3B505' },
   high: { label: 'High', bar: 'bg-risk-high', hex: '#F07F13' },
-  severe: { label: 'Severe', bar: 'bg-risk-severe', hex: '#D7263D' },
-  no_travel: { label: 'No Travel', bar: 'bg-risk-no-travel', hex: '#5B1A8B' },
+  severe: { label: 'Severe', bar: 'bg-risk-severe', hex: '#E5384F' },
+  no_travel: { label: 'No Travel', bar: 'bg-risk-no-travel', hex: '#B57BE8' },
 }
 
 export function worstLevel(levels: readonly RiskLevelName[]): RiskLevelName {

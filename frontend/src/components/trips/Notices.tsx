@@ -14,7 +14,7 @@ const MESSAGES: Record<Notice, string> = {
 export function Notices({ notices }: { notices: Notice[] }) {
   return notices.map((notice) => (
     // A note is read in turn, not announced as an alert: nothing here is an emergency.
-    <Alert key={notice} role="note">
+    <Alert key={notice} role="note" className="bg-card md:shadow-float">
       <Info />
       <AlertDescription>{MESSAGES[notice]}</AlertDescription>
     </Alert>

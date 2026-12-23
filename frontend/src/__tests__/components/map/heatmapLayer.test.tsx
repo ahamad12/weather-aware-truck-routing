@@ -54,8 +54,12 @@ function mount(props: Partial<Parameters<typeof RouteMap>[0]> = {}) {
 
 const source = (map: FakeMap) => map.sources.get('heatmap')
 const layer = (map: FakeMap) => map.layers.find((l) => l.spec.id === 'heatmap')
-/** The colour of the last painting at its top left, where the fixture's northern cell is. */
-const topLeft = () => [...(canvas.painted.at(-1) ?? []).slice(0, 3)]
+/** The colour of the last painting in the middle of its top left square: the fixture's northern
+ * cell. The fixture is 2 cells of 8 pixels across. */
+const topLeft = () => {
+  const middle = (3 * 16 + 3) * 4
+  return [...(canvas.painted.at(-1) ?? []).slice(middle, middle + 3)]
+}
 
 describe('the heatmap on the map', () => {
   it('is a canvas picture placed over the cells, under every route line', () => {

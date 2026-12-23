@@ -1,3 +1,5 @@
+import { TriangleAlert } from 'lucide-react'
+import { RiskBar } from '@/components/app/RiskBar'
 import { Badge } from '@/components/ui/badge'
 import { formatDuration, formatMiles } from '@/lib/format'
 import { RISK_LEVELS, RISK_STYLE } from '@/lib/risk'
@@ -8,72 +10,99 @@ type Props = {
   route: Route
   selected: boolean
   recommended: boolean
+  /** The quickest route's time, to say how much longer this one takes */
+  fastestMinutes?: number
   onSelect: () => void
+  /** Pointed at or focused, and then no longer */
+  onPreview?: (pointed: boolean) => void
 }
+
+/** A stretch too short to round to a mile still counts in the ranking, so it is never hidden. */
+const miles = (value: number) => (Math.round(value) === 0 ? 'under 1 mi' : formatMiles(value))
 
 /** The Severe and No Travel miles in a sentence, so the card never relies on colour alone. */
 function dangerSentence(severe: number, noTravel: number): string {
-  const severeMiles = Math.round(severe)
-  const noTravelMiles = Math.round(noTravel)
-  if (severeMiles > 0 && noTravelMiles > 0) {
-    return `${formatMiles(severe)} of Severe weather and ${formatMiles(noTravel)} of No Travel weather.`
+  if (severe > 0 && noTravel > 0) {
+    return `${miles(severe)} of Severe weather and ${miles(noTravel)} of No Travel weather.`
   }
-  if (severeMiles > 0) return `${formatMiles(severe)} of Severe weather. No No Travel weather.`
-  if (noTravelMiles > 0) return `${formatMiles(noTravel)} of No Travel weather. No Severe weather.`
+  if (severe > 0) return `${miles(severe)} of Severe weather. No No Travel weather.`
+  if (noTravel > 0) return `${miles(noTravel)} of No Travel weather. No Severe weather.`
   return 'No Severe or No Travel weather.'
 }
 
-export function RouteCard({ route, selected, recommended, onSelect }: Props) {
-  const total = RISK_LEVELS.reduce((sum, level) => sum + route.miles_by_level[level], 0)
-  // A level the route has no miles of is left out, and so is one that rounds to 0 mi in the list.
-  const present = RISK_LEVELS.filter((level) => route.miles_by_level[level] > 0)
-  const listed = present.filter((level) => Math.round(route.miles_by_level[level]) > 0)
+function comparedToFastest(minutes: number, fastest: number): string {
+  const extra = Math.round(minutes - fastest)
+  return extra > 0 ? `${formatDuration(extra)} longer than the fastest` : 'Fastest'
+}
+
+export function RouteCard({
+  route,
+  selected,
+  recommended,
+  fastestMinutes,
+  onSelect,
+  onPreview,
+}: Props) {
+  const listed = RISK_LEVELS.filter((level) => route.miles_by_level[level] > 0)
+  const { severe, no_travel: noTravel } = route.miles_by_level
+  const dangerous = severe > 0 || noTravel > 0
 
   return (
     <button
       type="button"
       onClick={onSelect}
+      onPointerEnter={() => onPreview?.(true)}
+      onPointerLeave={() => onPreview?.(false)}
+      onFocus={() => onPreview?.(true)}
+      onBlur={() => onPreview?.(false)}
       aria-pressed={selected}
       className={cn(
-        'grid w-full gap-2 rounded-xl border bg-card p-3 text-left text-sm text-card-foreground transition-colors',
-        'hover:bg-muted/50 focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none',
-        selected && 'border-primary ring-2 ring-primary',
+        'relative grid w-full gap-2 rounded-xl p-3 pl-4 text-left text-sm text-card-foreground',
+        'focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring',
+        'md:shadow-float',
+        selected ? 'bg-secondary' : 'bg-card hover:bg-secondary',
       )}
     >
+      {/* The chosen route is filled and marked, so it is not told by fill alone. */}
+      {selected && (
+        <span aria-hidden className="absolute inset-y-3 left-0 w-[3px] rounded-full bg-primary" />
+      )}
       <span className="flex flex-wrap items-center gap-2">
-        <span className="font-semibold">Route {route.rank}</span>
+        <span className="text-base font-bold">Route {route.rank}</span>
         {recommended && <Badge>Recommended</Badge>}
         {route.source === 'generated' && <Badge variant="outline">Generated</Badge>}
       </span>
-      <span className="flex items-baseline gap-3">
-        <span className="text-lg font-semibold">{formatDuration(route.travel_minutes)}</span>
+      <span className="flex flex-wrap items-baseline gap-x-3">
+        <span className="text-lg font-bold">{formatDuration(route.travel_minutes)}</span>
         <span className="text-muted-foreground">{formatMiles(route.distance_miles)}</span>
+        {fastestMinutes !== undefined && (
+          <span className="text-muted-foreground">
+            {comparedToFastest(route.travel_minutes, fastestMinutes)}
+          </span>
+        )}
       </span>
 
-      {total > 0 && (
-        <span aria-hidden className="flex h-2.5 w-full overflow-hidden rounded-full bg-muted">
-          {present.map((level) => (
-            <span
-              key={level}
-              data-segment={level}
-              className={RISK_STYLE[level].bar}
-              style={{ width: `${(route.miles_by_level[level] / total) * 100}%` }}
-            />
-          ))}
-        </span>
-      )}
+      <RiskBar miles={route.miles_by_level} />
       <ul aria-label="Miles by risk level" className="flex flex-wrap gap-x-3 gap-y-1">
         {listed.map((level) => (
           <li key={level} className="flex items-center gap-1.5">
             <span aria-hidden className={cn('size-2.5 rounded-full', RISK_STYLE[level].bar)} />
-            {RISK_STYLE[level].label} {formatMiles(route.miles_by_level[level])}
+            {RISK_STYLE[level].label} {miles(route.miles_by_level[level])}
           </li>
         ))}
       </ul>
-      <span>{dangerSentence(route.miles_by_level.severe, route.miles_by_level.no_travel)}</span>
+      <span className={cn('flex items-center gap-1.5', dangerous && 'font-bold text-destructive')}>
+        {dangerous && <TriangleAlert aria-hidden className="size-4 shrink-0" />}
+        <span>{dangerSentence(severe, noTravel)}</span>
+      </span>
       <span className="text-muted-foreground">
         Average risk {route.average_risk.toFixed(1)} of 5
       </span>
+      {route.source === 'generated' && (
+        <span className="text-xs text-muted-foreground">
+          An extra route, made by going through another point on the way.
+        </span>
+      )}
     </button>
   )
 }

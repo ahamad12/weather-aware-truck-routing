@@ -3,7 +3,7 @@ import {
   checkpointPoints,
   endpointPoints,
   routeLines,
-  selectedRouteSegments,
+  riskSegments,
   tripBounds,
 } from '@/lib/mapData'
 import { makeCheckpoint, makeRoute, makeTrip } from '@/__tests__/fixtures/trips'
@@ -34,8 +34,8 @@ describe('routeLines', () => {
   })
 })
 
-describe('selectedRouteSegments', () => {
-  it('colours the selected route by its checkpoints, in the spec colours', () => {
+describe('riskSegments', () => {
+  it('colours a route by its checkpoints, in the spec colours', () => {
     const route = makeRoute({
       id: 5,
       distance_miles: 100,
@@ -46,30 +46,35 @@ describe('selectedRouteSegments', () => {
       ],
     })
 
-    const segments = selectedRouteSegments(makeTrip({ routes: [route] }), 5)
+    const segments = riskSegments(makeTrip({ routes: [route] }), 5)
 
     expect(segments.features.map((f) => [f.properties.level, f.properties.color])).toEqual([
       ['low', '#2E9E5B'],
-      ['severe', '#D7263D'],
-      ['no_travel', '#5B1A8B'],
+      ['severe', '#E5384F'],
+      ['no_travel', '#B57BE8'],
     ])
   })
 
-  it('is empty when no route is selected, or the selection is not in the trip', () => {
-    expect(selectedRouteSegments(makeTrip(), undefined).features).toEqual([])
-    expect(selectedRouteSegments(makeTrip(), 999).features).toEqual([])
+  it('covers every route, marking the pieces of the selected one', () => {
+    const segments = riskSegments(makeTrip(), 12).features
+
+    expect(new Set(segments.map((f) => f.properties.routeId))).toEqual(new Set([11, 12, 13]))
+    expect(segments.every((f) => f.properties.selected === (f.properties.routeId === 12))).toBe(
+      true,
+    )
   })
 })
 
 describe('checkpointPoints', () => {
-  it('has a point for each checkpoint of the selected route only, numbered in order', () => {
+  it('has a point for each checkpoint of every route, numbered within its route', () => {
     const trip = makeTrip()
 
-    const points = checkpointPoints(trip, 12)
+    const points = checkpointPoints(trip, 12).features
 
-    expect(points.features).toHaveLength(trip.routes[1]!.checkpoints.length)
-    expect(points.features.map((f) => f.properties.index)).toEqual([0, 1, 2, 3, 4])
-    expect(points.features.every((f) => f.properties.routeId === 12)).toBe(true)
+    expect(points).toHaveLength(trip.routes.flatMap((r) => r.checkpoints).length)
+    const second = points.filter((f) => f.properties.routeId === 12)
+    expect(second.map((f) => f.properties.index)).toEqual([0, 1, 2, 3, 4])
+    expect(points.every((f) => f.properties.selected === (f.properties.routeId === 12))).toBe(true)
   })
 
   it('puts the point where the checkpoint is, longitude first, in its level colour', () => {
@@ -83,10 +88,6 @@ describe('checkpointPoints', () => {
     expect(point!.geometry.coordinates).toEqual([-90.2, 38.6])
     expect(point!.properties.color).toBe('#F07F13')
     expect(point!.properties.level).toBe('high')
-  })
-
-  it('is empty when no route is selected', () => {
-    expect(checkpointPoints(makeTrip(), undefined).features).toEqual([])
   })
 })
 

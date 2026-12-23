@@ -15,19 +15,23 @@ export type Raster = {
 // The longer side of the picture is about this many pixels, with at most this many to a cell.
 const TARGET_PIXELS = 512
 const MAX_PIXELS_PER_CELL = 8
-const RISK_ALPHA = 130
+// Low to No Travel. Calm is faint and danger is solid, so bad weather stands out on the dark map.
+const RISK_ALPHA = [70, 120, 170, 195, 215]
 
-// Wind, rain and snow are shaded from light to dark blue, up to where No Travel begins (or a
+// Wind, rain and snow are shaded from dim to pale blue, up to where No Travel begins (or a
 // little past it for wind, whose bands move with the load).
 export const SCALES = {
   wind: { grid: 'wind_mph', top: 60, unit: 'mph' },
   rain: { grid: 'rain_in_per_hr', top: 1, unit: 'in/hr' },
   snow: { grid: 'snow_in_per_hr', top: 3, unit: 'in/hr' },
 } as const
-export const SHADE_LIGHT = [158, 202, 225] as const
-export const SHADE_DARK = [8, 48, 107] as const
+const SHADE_CALM = [47, 102, 144] as const
+const SHADE_TOP = [207, 232, 255] as const
 // Calm is faint, but still visible: only a cell with no forecast is left clear (R32).
-const SHADE_ALPHA = { calm: 45, top: 190 }
+const SHADE_ALPHA = { calm: 90, top: 180 }
+
+// Cells are drawn as separate squares with rounded corners, when there are pixels enough for it.
+const GAP_FROM_PIXELS = 6
 
 const toMercator = (lat: number) => Math.log(Math.tan(Math.PI / 4 + (lat * Math.PI) / 360))
 const fromMercator = (y: number) => (Math.atan(Math.exp(y)) * 360) / Math.PI - 90
@@ -67,7 +71,13 @@ export function buildRaster(heatmap: Heatmap): Raster {
     const row = Math.round(lat / size)
     for (let x = 0; x < width; x++) {
       const col = minCol + Math.floor(x / perCell)
-      cellAt[y * width + x] = index.get(`${row}:${col}`) ?? -1
+      // The last pixel across and the edge of each row are left empty, and so are the corners.
+      const gap = perCell >= GAP_FROM_PIXELS
+      const inCell = x % perCell
+      const fromMiddle = Math.abs(lat / size - row)
+      const corner = (inCell === 0 || inCell === perCell - 2) && fromMiddle > 0.36
+      const empty = gap && (inCell === perCell - 1 || fromMiddle > 0.44 || corner)
+      cellAt[y * width + x] = empty ? -1 : (index.get(`${row}:${col}`) ?? -1)
     }
   }
 
@@ -91,9 +101,9 @@ function fromHex(hex: string): [number, number, number] {
   return [channel(1), channel(3), channel(5)]
 }
 
-const RISK_COLOURS: Colour[] = RISK_LEVELS.map((level) => [
+const RISK_COLOURS: Colour[] = RISK_LEVELS.map((level, i) => [
   ...fromHex(RISK_STYLE[level].hex),
-  RISK_ALPHA,
+  RISK_ALPHA[i] ?? 0,
 ])
 
 const mix = (a: number, b: number, t: number) => a + (b - a) * t
@@ -101,11 +111,20 @@ const mix = (a: number, b: number, t: number) => a + (b - a) * t
 function shade(value: number, top: number): Colour {
   const t = Math.min(1, Math.max(0, value / top))
   return [
-    mix(SHADE_LIGHT[0], SHADE_DARK[0], t),
-    mix(SHADE_LIGHT[1], SHADE_DARK[1], t),
-    mix(SHADE_LIGHT[2], SHADE_DARK[2], t),
+    mix(SHADE_CALM[0], SHADE_TOP[0], t),
+    mix(SHADE_CALM[1], SHADE_TOP[1], t),
+    mix(SHADE_CALM[2], SHADE_TOP[2], t),
     mix(SHADE_ALPHA.calm, SHADE_ALPHA.top, t),
   ]
+}
+
+/** Evenly spaced shades of the wind, rain and snow scale, for the legend. */
+export function rampSteps(count: number): string[] {
+  return Array.from({ length: count }, (_, i) => {
+    // Rounded as the map's own pixels are.
+    const [red, green, blue] = new Uint8ClampedArray(shade(i, count - 1))
+    return `rgb(${red} ${green} ${blue})`
+  })
 }
 
 function colourOf(mode: HeatmapMode, value: number): Colour {
@@ -160,4 +179,14 @@ export function worstLevelAt(heatmap: Heatmap, hour: number): RiskLevelName | nu
 /** The moment that hour of the slider stands for, as UTC text. */
 export function hourAt(startAt: string, hours: number): string {
   return new Date(new Date(startAt).getTime() + hours * 3_600_000).toISOString()
+}
+
+/** The cell holding a place, or -1 outside the heatmap. */
+export function cellAtPlace(heatmap: Heatmap, lon: number, lat: number): number {
+  const size = heatmap.cell_size_degrees
+  const col = Math.round(lon / size)
+  const row = Math.round(lat / size)
+  return heatmap.cells.findIndex(
+    ([x, y]) => Math.round(x / size) === col && Math.round(y / size) === row,
+  )
 }

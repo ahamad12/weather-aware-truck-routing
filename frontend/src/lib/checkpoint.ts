@@ -1,5 +1,5 @@
 import { RISK_LEVELS } from '@/lib/risk'
-import type { Checkpoint } from '@/types/trips'
+import type { Checkpoint, RiskLevelName } from '@/types/trips'
 
 export type WeatherPart = 'wind' | 'rain' | 'snow'
 
@@ -29,4 +29,17 @@ export function warningsFor(checkpoint: Checkpoint): string[] {
     )
   }
   return warnings
+}
+
+/** Neighbouring checkpoints at the same level, so a long route reads as a few stretches of road. */
+export type Stretch = { level: RiskLevelName; checkpoints: [Checkpoint, ...Checkpoint[]] }
+
+export function stretches(checkpoints: readonly Checkpoint[]): Stretch[] {
+  const result: Stretch[] = []
+  for (const checkpoint of checkpoints) {
+    const current = result.at(-1)
+    if (current?.level === checkpoint.level) current.checkpoints.push(checkpoint)
+    else result.push({ level: checkpoint.level, checkpoints: [checkpoint] })
+  }
+  return result
 }

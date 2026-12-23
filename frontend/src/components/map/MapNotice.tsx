@@ -6,7 +6,7 @@ export function MapNotice({ children, onRetry }: { children: ReactNode; onRetry?
   return (
     <div
       role="alert"
-      className="absolute top-3 right-14 left-3 flex items-center justify-between gap-3 rounded-lg border bg-white p-3 text-sm shadow-md"
+      className="absolute top-3 right-14 left-3 md:left-[calc(var(--planner)+1.5rem)] flex items-center justify-between gap-3 rounded-xl bg-card p-3 text-sm shadow-float"
     >
       <p>{children}</p>
       {onRetry && (

@@ -37,37 +37,51 @@ describe('CheckpointList', () => {
     expect(around(summary, 'details')).not.toHaveAttribute('open')
   })
 
-  it('lists every checkpoint with its mile and its level in words', async () => {
+  it('groups the route into stretches at the same level', async () => {
+    render(
+      <CheckpointList
+        route={makeRoute({
+          rank: 2,
+          checkpoints: [
+            makeCheckpoint({ mile: 0 }),
+            makeCheckpoint({ mile: 25 }),
+            makeCheckpoint({ mile: 50, level: 'high' }),
+          ],
+        })}
+      />,
+    )
+    await userEvent.click(screen.getByText(/Checkpoints on Route 2/))
+
+    expect(around(screen.getByText('Miles 0 to 25'), 'summary')).toHaveTextContent('Low')
+    expect(
+      around(screen.getByText('Mile 50', { selector: 'span.flex' }), 'summary'),
+    ).toHaveTextContent('High')
+  })
+
+  it('lists every checkpoint inside its stretch', async () => {
     render(<CheckpointList route={ROUTE} />)
     await userEvent.click(screen.getByText(/Checkpoints on Route 2/))
 
-    const rows = screen.getAllByText(/^Mile \d+$/).map((mile) => around(mile, 'summary'))
-    expect(rows).toHaveLength(3)
-    expect(rows[0]).toHaveTextContent('Mile 0')
-    expect(rows[0]).toHaveTextContent('Low')
-    expect(rows[1]).toHaveTextContent('Mile 25')
-    expect(rows[1]).toHaveTextContent('Moderate')
-    expect(rows[2]).toHaveTextContent('Mile 50')
-    expect(rows[2]).toHaveTextContent('No Travel')
+    for (const level of ['Low', 'Moderate', 'No Travel']) {
+      expect(screen.getByText(level, { selector: 'summary span' })).toBeInTheDocument()
+    }
+    // Each mile shows twice here: once as its stretch, once as the checkpoint in it.
+    expect(screen.getAllByText('Mile 25')).toHaveLength(2)
   })
 
   it('opens one checkpoint to show the same details as the map popup', async () => {
     render(<CheckpointList route={ROUTE} />)
     await userEvent.click(screen.getByText(/Checkpoints on Route 2/))
+    const [stretch, row] = screen.getAllByText('Mile 25')
 
-    await userEvent.click(screen.getByText('Mile 25'))
+    await userEvent.click(stretch!)
+    await userEvent.click(row!)
 
-    const details = around(screen.getByText('Mile 25'), 'details')
+    const details = around(row!, 'details')
     expect(within(details).getByText('Set by snow')).toBeInTheDocument()
     expect(within(details).getByText(/Snow 0.69 in\/hr/)).toBeInTheDocument()
     expect(within(details).getByText(/Gusts reach 37 mph/)).toBeInTheDocument()
-  })
-
-  it('shows the heading of a checkpoint once, not again inside its details', async () => {
-    render(<CheckpointList route={ROUTE} />)
-    await userEvent.click(screen.getByText(/Checkpoints on Route 2/))
-    await userEvent.click(screen.getByText('Mile 25'))
-
-    expect(screen.getAllByText('Mile 25')).toHaveLength(1)
+    // The mile is already on the row, so it is not repeated as a heading.
+    expect(within(details).queryByRole('heading')).not.toBeInTheDocument()
   })
 })

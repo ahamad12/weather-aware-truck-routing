@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { HeatmapBar } from '@/components/map/HeatmapBar'
 import { RouteMap } from '@/components/map/RouteMap'
 import { PlanError } from '@/components/trips/PlanError'
@@ -13,6 +13,7 @@ import { useTrip } from '@/hooks/useTrip'
 import { useTripId } from '@/hooks/useTripId'
 import { createTimeStore } from '@/lib/timeStore'
 import { errorsFromApi, valuesFromTrip } from '@/lib/tripForm'
+import { cn } from '@/lib/utils'
 import type { HeatmapMode } from '@/types/heatmap'
 import type { Trip } from '@/types/trips'
 
@@ -30,11 +31,17 @@ export default function App() {
   // The driver's pick, forgotten when a different trip arrives.
   const [pick, setPick] = useState<{ tripId: string; routeId: number } | null>(null)
 
+  const [previewRouteId, setPreviewRouteId] = useState<number>()
   const heatmap = useHeatmap(trip?.id)
   const [heatmapMode, setHeatmapMode] = useState<HeatmapMode>('risk')
   // A new slider time for each trip, so another trip starts at its own departure.
   const [clock, setClock] = useState(() => ({ tripId: trip?.id, time: createTimeStore() }))
   if (clock.tripId !== trip?.id) setClock({ tripId: trip?.id, time: createTimeStore() })
+
+  // The map keeps what it shows clear of these two, which float over it on a wide screen.
+  const plannerRef = useRef<HTMLElement>(null)
+  const barRef = useRef<HTMLDivElement>(null)
+  const [panels] = useState(() => ({ side: plannerRef, bottom: barRef }))
 
   const plan = usePlanTrip((planned) => {
     setEditing(false)
@@ -54,16 +61,32 @@ export default function App() {
   const loadError = tripQuery.error
 
   return (
-    <main className="flex flex-col md:grid md:h-dvh md:grid-cols-[380px_1fr]">
+    <main className="flex flex-col [--planner:20rem] md:relative md:block md:h-dvh md:min-h-[35rem] md:overflow-hidden lg:[--planner:23.75rem]">
+      {/* On phones the three are stacked, map first. On wider screens the map fills the window and
+          the other two float over it. A short window scrolls rather than let them cover the map. */}
       <aside
+        ref={plannerRef}
         aria-label="Trip planner"
-        className="grid content-start gap-5 border-slate-200 bg-slate-50 p-5 text-slate-900 md:overflow-y-auto md:border-r"
+        // No panel of its own: its cards float on the map, and the gaps between them let the
+        // pointer through to it.
+        className="order-3 grid content-start gap-3 p-3 text-foreground md:pointer-events-none md:absolute md:top-0 md:left-0 md:z-10 md:max-h-[calc(100%-2.25rem)] md:w-[calc(var(--planner)+1.5rem)] md:overflow-y-auto md:*:pointer-events-auto"
       >
-        <h1 className="text-lg font-bold">Weather-Aware Truck Routing</h1>
-
+        {/* Not shown, but screen readers still need the page to have a name. */}
+        <h1 className="sr-only">Weather-Aware Truck Routing</h1>
         {folded && <TripSummaryBar trip={trip} onEdit={() => setEditing(true)} />}
         {/* Kept on the page, only hidden, so what was typed is still there for Edit and Retry. */}
-        <div hidden={folded}>
+        <div
+          hidden={folded}
+          className={cn(
+            'rounded-xl bg-card p-4 md:shadow-float',
+            editing && 'motion-safe:animate-in motion-safe:fade-in-0',
+          )}
+        >
+          {!trip && (
+            <p className="mb-4 text-sm text-muted-foreground">
+              Enter your trip to compare routes by the weather you will meet on the way.
+            </p>
+          )}
           <TripForm
             key={trip?.id ?? 'new'}
             initial={trip ? valuesFromTrip(trip) : undefined}
@@ -76,7 +99,7 @@ export default function App() {
         {plan.error && !planErrorHasFields && <PlanError error={plan.error} onRetry={retryPlan} />}
 
         {tripQuery.isLoading && (
-          <output className="grid gap-3">
+          <output className="grid gap-3 rounded-xl bg-card p-4 md:shadow-float">
             <span className="text-sm text-muted-foreground">Loading trip…</span>
             <Skeleton className="h-24 w-full" />
             <Skeleton className="h-32 w-full" />
@@ -98,24 +121,30 @@ export default function App() {
             trip={trip}
             selectedRouteId={selectedRouteId}
             onSelectRoute={(routeId) => setPick({ tripId: trip.id, routeId })}
+            onPreviewRoute={setPreviewRouteId}
             dimmed={plan.isPending}
           />
         )}
       </aside>
-      {/* On phones the map sits above the form. */}
-      <div className="order-first flex flex-col md:order-none md:h-full md:min-h-0">
-        <div className="h-[50dvh] md:h-auto md:min-h-0 md:flex-1">
-          <RouteMap
-            trip={trip}
-            selectedRouteId={selectedRouteId}
-            onSelectRoute={(routeId) => trip && setPick({ tripId: trip.id, routeId })}
-            heatmap={heatmap.data}
-            heatmapMode={heatmapMode}
-            heatmapTime={clock.time}
-          />
-        </div>
-        {trip && (
-          // A new bar for each trip, so playing stops when the trip changes.
+      <div className="sticky top-0 z-10 order-1 h-[40dvh] md:absolute md:inset-0 md:z-0 md:h-auto">
+        <RouteMap
+          trip={trip}
+          selectedRouteId={selectedRouteId}
+          onSelectRoute={(routeId) => trip && setPick({ tripId: trip.id, routeId })}
+          heatmap={heatmap.data}
+          heatmapMode={heatmapMode}
+          heatmapTime={clock.time}
+          previewRouteId={previewRouteId}
+          panels={panels}
+        />
+      </div>
+      {trip && (
+        // The strip left below is for the map's credits.
+        <div
+          ref={barRef}
+          className="order-2 md:absolute md:right-3 md:bottom-9 md:left-[calc(var(--planner)+1.5rem)] md:z-10 md:overflow-hidden md:rounded-xl md:shadow-float"
+        >
+          {/* A new bar for each trip, so playing stops when the trip changes. */}
           <HeatmapBar
             key={trip.id}
             heatmap={heatmap.data}
@@ -126,8 +155,8 @@ export default function App() {
             onModeChange={setHeatmapMode}
             time={clock.time}
           />
-        )}
-      </div>
+        </div>
+      )}
     </main>
   )
 }

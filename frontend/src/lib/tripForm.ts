@@ -22,7 +22,7 @@ export type TripFormValues = {
 
 const pad = (n: number) => String(n).padStart(2, '0')
 
-/** The next whole hour as `YYYY-MM-DDTHH:MM`, the value a datetime-local input takes. */
+/** The next whole hour as `YYYY-MM-DDTHH:MM`, the form's departure value. */
 export function nextWholeHour(now: Date): string {
   const next = new Date(now)
   next.setHours(next.getHours() + 1, 0, 0, 0)

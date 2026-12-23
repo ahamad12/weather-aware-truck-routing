@@ -1,5 +1,5 @@
 import { Command as CommandPrimitive } from 'cmdk'
-import { useEffect, useId, useRef, useState } from 'react'
+import { useEffect, useId, useRef, useState, type ReactNode } from 'react'
 import { Command, CommandItem, CommandList } from '@/components/ui/command'
 import { Button } from '@/components/ui/button'
 import { MIN_SEARCH_LENGTH, usePlaceSuggestions } from '@/hooks/usePlaceSuggestions'
@@ -8,6 +8,8 @@ import type { Place } from '@/types/places'
 
 type Props = {
   label: string
+  /** A small mark before the label */
+  marker?: ReactNode
   /** The picked place, or null while the driver is still typing */
   value: Place | null
   onChange: (place: Place | null) => void
@@ -18,10 +20,18 @@ type Props = {
 
 // The same look as the other form inputs (components/ui/input.tsx).
 const INPUT_CLASS =
-  'h-8 w-full min-w-0 rounded-lg border border-input bg-transparent px-2.5 py-1 text-base transition-colors outline-none placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 disabled:pointer-events-none disabled:cursor-not-allowed disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 md:text-sm'
+  'h-11 w-full min-w-0 rounded-md bg-secondary px-3 py-1 text-base outline-none placeholder:text-muted-foreground hover:bg-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:pointer-events-none disabled:cursor-not-allowed disabled:opacity-50 aria-invalid:bg-danger-surface md:h-9 md:text-sm'
 
 /** A text box that suggests places as the driver types. Only a picked suggestion counts (R3). */
-export function PlaceCombobox({ label, value, onChange, error, disabled, placeholder }: Props) {
+export function PlaceCombobox({
+  label,
+  marker,
+  value,
+  onChange,
+  error,
+  disabled,
+  placeholder,
+}: Props) {
   const id = useId()
   const errorId = `${id}-error`
   const [text, setText] = useState(value?.name ?? '')
@@ -84,7 +94,8 @@ export function PlaceCombobox({ label, value, onChange, error, disabled, placeho
       }}
     >
       {/* The visible label. The input's accessible name is cmdk's own hidden label, set below. */}
-      <span aria-hidden className="text-sm leading-none font-medium">
+      <span aria-hidden className="flex items-center gap-2 text-sm leading-none font-medium">
+        {marker}
         {label}
       </span>
       <Command
@@ -120,7 +131,7 @@ export function PlaceCombobox({ label, value, onChange, error, disabled, placeho
           <CommandList
             // Without this the input loses focus on mouse down, and the list closes before the click.
             onMouseDown={(event) => event.preventDefault()}
-            className="absolute inset-x-0 top-full z-20 mt-1 rounded-lg border bg-popover p-1 text-popover-foreground shadow-md"
+            className="motion-safe:animate-in motion-safe:fade-in-0 motion-safe:slide-in-from-top-1 absolute inset-x-0 top-full z-20 mt-1 max-h-52 rounded-lg bg-secondary p-1 text-foreground shadow-float"
           >
             <Suggestions
               places={suggestions.data}
