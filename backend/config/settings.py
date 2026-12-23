@@ -13,6 +13,9 @@ DEBUG = env.bool("DJANGO_DEBUG", default=False)
 SECRET_KEY = env("DJANGO_SECRET_KEY", default="dev-only-insecure-key" if DEBUG else "")
 
 ALLOWED_HOSTS = env.list("DJANGO_ALLOWED_HOSTS", default=["localhost", "127.0.0.1"])
+# Render names the service's own address here.
+if render_host := env("RENDER_EXTERNAL_HOSTNAME", default=""):
+    ALLOWED_HOSTS.append(render_host)
 CORS_ALLOWED_ORIGINS = env.list("CORS_ALLOWED_ORIGINS", default=[])
 
 INSTALLED_APPS = [
@@ -24,6 +27,8 @@ INSTALLED_APPS = [
 
 MIDDLEWARE = [
     "django.middleware.security.SecurityMiddleware",
+    # Serves the built React app, when there is one (see WHITENOISE_ROOT below).
+    "whitenoise.middleware.WhiteNoiseMiddleware",
     # The heatmap is a few hundred kilobytes of numbers, which compress to a fraction of that.
     "django.middleware.gzip.GZipMiddleware",
     "corsheaders.middleware.CorsMiddleware",
@@ -46,6 +51,8 @@ PROVIDER_TIMEOUT_S = env.float("PROVIDER_TIMEOUT_S", default=60.0)
 REST_FRAMEWORK = {
     "DEFAULT_AUTHENTICATION_CLASSES": [],
     "UNAUTHENTICATED_USER": None,
+    # JSON only: the app has no use for DRF's browsable pages.
+    "DEFAULT_RENDERER_CLASSES": ["rest_framework.renderers.JSONRenderer"],
     "EXCEPTION_HANDLER": "trips.exceptions.api_exception_handler",
     # Per IP address and per minute. Planning a trip is the costly call (docs/decisions.md).
     "DEFAULT_THROTTLE_RATES": {
@@ -62,3 +69,12 @@ TIME_ZONE = "UTC"
 USE_TZ = True
 
 STATIC_URL = "static/"
+
+# In production one service answers for both halves: the API under /api and the built React app
+# everywhere else. In development the Vite server does the second part, and there is no build.
+FRONTEND_DIST = BASE_DIR.parent / "frontend" / "dist"
+if not DEBUG and FRONTEND_DIST.is_dir():
+    WHITENOISE_ROOT = FRONTEND_DIST
+    WHITENOISE_INDEX_FILE = True
+    # Vite puts a hash of the content in these names, so browsers may keep them for good.
+    WHITENOISE_IMMUTABLE_FILE_TEST = r"^/assets/"

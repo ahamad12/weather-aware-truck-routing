@@ -31,8 +31,8 @@ describe('CheckpointPopup', () => {
 
     const weather = screen.getByRole('list', { name: 'Weather' })
     expect(within(weather).getByText(/Wind/)).toHaveTextContent('Wind 22 mph')
-    expect(within(weather).getByText(/Gusts/)).toHaveTextContent('Gusts 32 mph')
-    expect(within(weather).getByText(/Rain/)).toHaveTextContent('Rain 0.13 in/hr')
+    expect(within(weather).getByText(/Gusts/)).toHaveTextContent('Gusts 31 mph')
+    expect(within(weather).getByText(/Rain/)).toHaveTextContent('Rain 0.12 in/hr')
     expect(within(weather).getByText(/Snow/)).toHaveTextContent('Snow 0.50 in/hr')
   })
 

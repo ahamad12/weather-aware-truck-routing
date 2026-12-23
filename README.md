@@ -36,6 +36,9 @@ average risk and shortest travel time. The rules are applied strictly in that or
 
 - **Time only breaks ties.** A route that takes hours longer wins if its average risk is lower, even
   slightly. The recommendation says how much longer it takes.
+- **A shared destination storm is not compared.** When every route ends in the same Moderate, High
+  or Severe weather, the last checkpoint's share of the road is left out of the ranking, so route
+  length alone cannot pick the winner.
 - **No Travel ranks first.** The brief's ranking list does not mention it.
 - **Sustained wind sets the level.** Gusts in a worse band add a warning only.
 - **A value on a shared edge takes the higher band**, so 0.25 in/hr of rain is High.
@@ -121,6 +124,17 @@ Request limits are per IP address: 6 trip plans, 60 place searches and 10 heatma
 by `TRIPS_RATE_LIMIT`, `PLACES_RATE_LIMIT` and `HEATMAP_RATE_LIMIT` in `backend/.env`. Counts are kept in each server
 process, so several workers allow a little more. Planning a long trip can take about a minute, so
 run gunicorn with `--timeout 120`.
+
+## Deploy (Render and Neon, both free)
+
+`Dockerfile` builds the React app and runs it with Django as one service; `render.yaml` describes
+that service to Render.
+
+1. Create a database at neon.com and copy its connection string.
+2. At render.com choose New, then Blueprint, and pick this repository.
+3. When asked, paste the connection string into `DATABASE_URL` and your key into `TOMTOM_API_KEY`.
+
+The free service sleeps after 15 minutes without visitors and takes about a minute to wake.
 
 ## Checks
 

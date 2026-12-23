@@ -1,3 +1,4 @@
+import { formatWind } from '@/lib/format'
 import { RISK_LEVELS } from '@/lib/risk'
 import type { Checkpoint, RiskLevelName } from '@/types/trips'
 
@@ -20,7 +21,7 @@ export function warningsFor(checkpoint: Checkpoint): string[] {
   const warnings: string[] = []
   if (checkpoint.gust_warning) {
     warnings.push(
-      `Gusts reach ${Math.round(checkpoint.gust_mph)} mph, worse than the sustained wind the level is based on.`,
+      `Gusts reach ${formatWind(checkpoint.gust_mph)}, worse than the sustained wind the level is based on.`,
     )
   }
   if (checkpoint.light_load_warning) {
@@ -42,4 +43,13 @@ export function stretches(checkpoints: readonly Checkpoint[]): Stretch[] {
     else result.push({ level: checkpoint.level, checkpoints: [checkpoint] })
   }
   return result
+}
+
+/** One line about a whole route's wind warnings, so strong gusts are not hidden in the details. */
+export function windWarning(checkpoints: readonly Checkpoint[]): string | null {
+  const warned = checkpoints.filter((c) => c.gust_warning || c.light_load_warning)
+  if (warned.length === 0) return null
+  const gust = Math.max(...warned.map((c) => c.gust_mph))
+  const where = warned.length === 1 ? '1 checkpoint' : `${warned.length} checkpoints`
+  return `Wind warning at ${where}: gusts up to ${formatWind(gust)}.`
 }

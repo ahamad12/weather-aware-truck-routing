@@ -56,7 +56,7 @@ describe('warningsFor', () => {
     const warnings = warningsFor(makeCheckpoint({ gust_warning: true, gust_mph: 41.6 }))
 
     expect(warnings).toHaveLength(1)
-    expect(warnings[0]).toMatch(/gusts.*42 mph/i)
+    expect(warnings[0]).toMatch(/gusts.*41 mph/i)
   })
 
   it('explains a light-load warning', () => {

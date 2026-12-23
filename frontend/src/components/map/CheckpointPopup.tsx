@@ -1,5 +1,5 @@
 import { levelSetBy, warningsFor } from '@/lib/checkpoint'
-import { formatEta, riskName } from '@/lib/format'
+import { formatEta, formatRain, formatSnow, formatWind, riskName } from '@/lib/format'
 import { RISK_STYLE } from '@/lib/risk'
 import { cn } from '@/lib/utils'
 import type { Checkpoint, RiskLevelName } from '@/types/trips'
@@ -44,16 +44,16 @@ export function CheckpointPopup({
       </p>
       <ul aria-label="Weather" className="grid gap-1">
         <li className="flex justify-between gap-3">
-          <span>Wind {Math.round(checkpoint.wind_mph)} mph</span>
+          <span>Wind {formatWind(checkpoint.wind_mph)}</span>
           <LevelTag level={checkpoint.wind_level} />
         </li>
-        <li>Gusts {Math.round(checkpoint.gust_mph)} mph</li>
+        <li>Gusts {formatWind(checkpoint.gust_mph)}</li>
         <li className="flex justify-between gap-3">
-          <span>Rain {checkpoint.rain_in_per_hr.toFixed(2)} in/hr</span>
+          <span>Rain {formatRain(checkpoint.rain_in_per_hr)}</span>
           <LevelTag level={checkpoint.rain_level} />
         </li>
         <li className="flex justify-between gap-3">
-          <span>Snow {checkpoint.snow_in_per_hr.toFixed(2)} in/hr</span>
+          <span>Snow {formatSnow(checkpoint.snow_in_per_hr)}</span>
           <LevelTag level={checkpoint.snow_level} />
         </li>
       </ul>

@@ -175,8 +175,8 @@ def test_values_are_the_forecast_for_each_cell():
     heatmap, _ = build(forecast=forecast)
 
     i = column_for(heatmap, 40.0)
-    assert heatmap.wind_mph[0][i] == pytest.approx(12.3)
-    assert heatmap.rain_in_per_hr[0][i] == pytest.approx(0.12)
+    assert heatmap.wind_mph[0][i] == pytest.approx(12.34)
+    assert heatmap.rain_in_per_hr[0][i] == pytest.approx(0.123)
     assert heatmap.snow_in_per_hr[0][i] == pytest.approx(0.45)
 
 

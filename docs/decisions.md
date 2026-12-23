@@ -20,8 +20,8 @@ The brief wins over everything. `spec/` says what to build; this file records ch
 
 ## Open
 
-- **Hosting:** not chosen. Open-Meteo limits calls per IP address and free hosts share
-  addresses, so deploy an empty app early and call Open-Meteo from it.
+- **Hosting:** Render and Neon, both free (the owner's choice). Open-Meteo limits calls per IP
+  address and free hosts share addresses, so test it from Render first.
 - **TomTom terms:** check caching, and showing its routes on a non-TomTom map.
 
 ## Not yet confirmed
@@ -46,6 +46,9 @@ These are built into `spec/` and `backend/safety/`; change them there if rejecte
 - Severe or High miles that round to the same whole mile tie on that rule, but part of a mile can
   still decide through average risk: 0.4 of a Severe mile on a 500-mile trip is 0.002.
 - Route cards show three decimals too, so routes that rank differently never look equal there.
+- The destination checkpoint covers half of the road left after the last whole interval. When all
+  routes end in the same Moderate, High or Severe weather, that share is shown but not compared
+  (R37). The owner approved this on 24 Dec 2026.
 - Trips saved before this change keep their stored order and reason.
 
 ## Weather interpretation

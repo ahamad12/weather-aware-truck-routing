@@ -1,6 +1,7 @@
 import { TriangleAlert } from 'lucide-react'
 import { RiskBar } from '@/components/app/RiskBar'
 import { Badge } from '@/components/ui/badge'
+import { windWarning } from '@/lib/checkpoint'
 import { formatDuration, formatMiles } from '@/lib/format'
 import { RISK_LEVELS, RISK_STYLE } from '@/lib/risk'
 import { cn } from '@/lib/utils'
@@ -44,6 +45,7 @@ export function RouteCard({
   onPreview,
 }: Props) {
   const listed = RISK_LEVELS.filter((level) => route.miles_by_level[level] > 0)
+  const warning = windWarning(route.checkpoints)
   const { severe, no_travel: noTravel } = route.miles_by_level
   const dangerous = severe > 0 || noTravel > 0
 
@@ -95,6 +97,11 @@ export function RouteCard({
         {dangerous && <TriangleAlert aria-hidden className="size-4 shrink-0" />}
         <span>{dangerSentence(severe, noTravel)}</span>
       </span>
+      {warning && (
+        <span className="rounded-md bg-warning-surface px-2 py-1 text-warning-foreground">
+          {warning}
+        </span>
+      )}
       <span className="text-muted-foreground">
         Average risk {route.average_risk.toFixed(3)} of 5
       </span>

@@ -102,7 +102,8 @@ def _parse_location(answer: dict) -> HourlySeries:
         gust_mph=tuple(columns["wind_gusts_10m"]),
         # Half a total is not the total, so a gap in either part is a gap in the sum.
         rain_in=tuple(
-            None if rain is None or showers is None else rain + showers
+            # Rounded, or 0.194 + 0.056 falls just short of a band edge.
+            None if rain is None or showers is None else round(rain + showers, 4)
             for rain, showers in zip(columns["rain"], columns["showers"], strict=True)
         ),
         snow_in=tuple(columns["snowfall"]),

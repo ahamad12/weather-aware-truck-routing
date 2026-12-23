@@ -145,13 +145,51 @@ class TestRecommendation:
         longer = RouteSummary("safe", 700, fast.miles_by_level | {LOW: 600.0})
         assert (
             recommend([fast, longer]).reason
-            == "1 h 40 min longer than the fastest route, but has a lower average risk."
+            == "1 h 40 min longer than the fastest route, but has a lower average risk"
+            " (1.143 against 1.200"
+            " of 5)."
         )
 
     def test_reason_when_the_best_route_is_also_fastest(self):
-        result = recommend([route("a", 600), route("b", 700)])
+        result = recommend([route("a", 600), route("b", 700, high=20)])
         assert result.recommended.route_id == "a"
         assert result.reason == "Lowest weather risk, and no other route is faster."
+
+    def test_reason_describes_the_rule_that_decided_not_a_lower_one(self):
+        """Severe miles decide, though the winner has far more High miles and a worse average."""
+        result = recommend(
+            [route("fast", 600, severe=11, moderate=50), route("safe", 700, severe=10, high=400)]
+        )
+        assert (
+            result.reason == "1 h 40 min longer than the fastest route, but avoids 1 Severe mile."
+        )
+
+    def test_reason_for_a_difference_under_a_minute(self):
+        result = recommend([route("fast", 600, severe=20), route("safe", 600.4)])
+        assert result.reason.startswith("Less than a minute longer than the fastest route")
+
+    def test_reason_says_when_routes_tie(self):
+        result = recommend([route("a", 600), route("b", 600)])
+        assert result.reason == "Tied for the lowest weather risk, and no other route is faster."
+
+    def test_reason_when_there_is_only_one_route(self):
+        assert recommend([route("a")]).reason == "This is the only route found."
+
+    @pytest.mark.parametrize("interval", [25, 50])
+    def test_the_same_weather_at_the_destination_does_not_pick_the_winner(self, interval):
+        """520 and 551 miles leave different distances after the last whole interval."""
+
+        def into_the_storm(route_id, minutes, length):
+            miles = [*range(0, length, interval), length]
+            points = [ScoredCheckpoint(m, SEVERE if m == length else LOW) for m in miles]
+            return summarise_route(route_id, minutes, points)
+
+        result = recommend([into_the_storm("short", 600, 520), into_the_storm("long", 680, 551)])
+
+        assert result.recommended.route_id == "short"
+        assert "left out of the comparison" in result.reason
+        # The miles shown are unchanged.
+        assert result.recommended.miles_by_level[SEVERE] == 10
 
     def test_no_routes_is_an_error(self):
         with pytest.raises(ValueError):

@@ -133,9 +133,9 @@ def build_heatmap(
     for moment in moments:
         row = [_weather_in(forecasts, cell, moment) for cell in forecast_cells]
         risk.append([None if w is None else int(assess(w, trip.load_lb).level) for w in row])
-        wind.append([None if w is None else round(w.wind_mph, 1) for w in row])
-        rain.append([None if w is None else round(w.rain_in_per_hr, 2) for w in row])
-        snow.append([None if w is None else round(w.snow_in_per_hr, 2) for w in row])
+        wind.append([None if w is None else round(w.wind_mph, 3) for w in row])
+        rain.append([None if w is None else round(w.rain_in_per_hr, 3) for w in row])
+        snow.append([None if w is None else round(w.snow_in_per_hr, 3) for w in row])
 
     return Heatmap(start, grid.size, grid.cells, risk, wind, rain, snow)
 

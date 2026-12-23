@@ -1,5 +1,5 @@
 import { useSyncExternalStore } from 'react'
-import { formatEta, riskName } from '@/lib/format'
+import { formatEta, formatRain, formatSnow, formatWind, riskName } from '@/lib/format'
 import { hourAt } from '@/lib/heatmap'
 import { RISK_LEVELS, RISK_STYLE } from '@/lib/risk'
 import type { TimeStore } from '@/lib/timeStore'
@@ -35,11 +35,11 @@ export function CellReadout({ heatmap, cell, time, timeZone }: Props) {
           </p>
           <dl className="grid grid-cols-[1fr_auto] gap-x-3 gap-y-0.5">
             <dt className="text-muted-foreground">Wind</dt>
-            <dd>{wind == null ? '–' : `${Math.round(wind)} mph`}</dd>
+            <dd>{wind == null ? '–' : formatWind(wind)}</dd>
             <dt className="text-muted-foreground">Rain</dt>
-            <dd>{rain == null ? '–' : `${rain.toFixed(2)} in/hr`}</dd>
+            <dd>{rain == null ? '–' : formatRain(rain)}</dd>
             <dt className="text-muted-foreground">Snow</dt>
-            <dd>{snow == null ? '–' : `${snow.toFixed(2)} in/hr`}</dd>
+            <dd>{snow == null ? '–' : formatSnow(snow)}</dd>
           </dl>
         </>
       ) : (

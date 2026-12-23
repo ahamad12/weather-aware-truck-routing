@@ -31,3 +31,21 @@ export function formatEta(isoUtc: string, timeZone: string): string {
     .format(new Date(isoUtc))
     .replace(/[\u202f\u00a0]/g, ' ')
 }
+
+// Shown values are cut, not rounded: 24.7 mph is Low, and "25 mph" beside it would look wrong.
+const cut = (value: number, places: number) =>
+  Math.floor(value * 10 ** places + 1e-6) / 10 ** places
+
+export function formatWind(mph: number): string {
+  return `${cut(mph, 0)} mph`
+}
+
+function formatRate(value: number, noTravelAbove: number): string {
+  const shown = cut(value, 2)
+  // No Travel starts just above its limit, so a value cut back to the limit says "over".
+  const over = value > noTravelAbove && shown <= noTravelAbove
+  return `${over ? 'over ' : ''}${shown.toFixed(2)} in/hr`
+}
+
+export const formatRain = (inPerHr: number) => formatRate(inPerHr, 1)
+export const formatSnow = (inPerHr: number) => formatRate(inPerHr, 3)

@@ -1,5 +1,6 @@
 import { OctagonX } from 'lucide-react'
 import { RiskBar } from '@/components/app/RiskBar'
+import { windWarning } from '@/lib/checkpoint'
 import { formatDuration, formatEta, formatMiles } from '@/lib/format'
 import type { Trip } from '@/types/trips'
 
@@ -25,6 +26,7 @@ export function Recommendation({ trip }: { trip: Trip }) {
 
   // The last checkpoint is at the destination (R10).
   const arrival = route.checkpoints.at(-1)
+  const warning = windWarning(route.checkpoints)
 
   return (
     <section
@@ -50,6 +52,11 @@ export function Recommendation({ trip }: { trip: Trip }) {
       </dl>
       <RiskBar miles={route.miles_by_level} />
       <p className="text-sm">{trip.reason}</p>
+      {warning && (
+        <p className="rounded-md bg-warning-surface p-2 text-sm text-warning-foreground">
+          {warning}
+        </p>
+      )}
     </section>
   )
 }

@@ -35,7 +35,7 @@ counted in each server process's memory.
 | `providers`      | domain types              | make decisions                   |
 | `safety`         | standard library          | import Django                    |
 
-Types that an adapter returns (`ProviderRoute`, and later the hourly forecast) live in
+Types that an adapter returns (`ProviderRoute`, `HourlySeries`) live in
 `providers/types.py`, so `providers` never imports from `trips`. `trips/domain.py` holds only the
 types the planner builds from them. Adapters raise the errors in `providers/errors.py`; the API
 layer turns those into the codes in `spec/openapi.yaml`.

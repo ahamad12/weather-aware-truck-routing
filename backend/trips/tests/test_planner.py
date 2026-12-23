@@ -72,7 +72,7 @@ def test_when_the_fastest_route_is_also_the_safest_it_ranks_first():
     trip = plan(weather=FakeWeather({41.0: MODERATE_WIND}))
 
     assert [r.travel_minutes for r in ranked(trip)] == [100, 110, 120]
-    assert trip.reason == "Lowest weather risk, and no other route is faster."
+    assert trip.reason == "Tied for the lowest weather risk, and no other route is faster."
 
 
 def test_when_every_route_crosses_no_travel_weather_the_trip_says_do_not_drive_but_still_ranks():
