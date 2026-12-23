@@ -2,6 +2,8 @@
   "$schema": "./node_modules/oxlint/configuration_schema.json",
   "plugins": ["react", "typescript", "oxc", "import", "jsx-a11y", "promise", "vitest"],
   "options": { "typeAware": true },
+  // shadcn/ui components are copied in and updated by its CLI, so they are not linted by hand.
+  "ignorePatterns": ["src/components/ui/**"],
   "categories": {
     "correctness": "error",
     "suspicious": "error"

@@ -4,3 +4,4 @@ dist
 graphify-out
 backend
 .claude
+.playwright-mcp
