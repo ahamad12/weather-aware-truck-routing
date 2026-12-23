@@ -80,6 +80,16 @@ describe('the start', () => {
   })
 })
 
+describe('the page structure', () => {
+  it('has one main area, a named trip planner and one top heading', () => {
+    renderWithClient(<App />)
+
+    expect(screen.getByRole('main')).toBeInTheDocument()
+    expect(screen.getByRole('complementary', { name: 'Trip planner' })).toBeInTheDocument()
+    expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1)
+  })
+})
+
 describe('planning a trip', () => {
   it('sends the filled-in trip', async () => {
     await planned()

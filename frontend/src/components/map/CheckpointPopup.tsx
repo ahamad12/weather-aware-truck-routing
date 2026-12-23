@@ -14,13 +14,22 @@ function LevelTag({ level }: { level: RiskLevelName }) {
 }
 
 /** What the forecast says at one checkpoint, and what it does to the risk level. */
-export function CheckpointPopup({ checkpoint }: { checkpoint: Checkpoint }) {
+export function CheckpointPopup({
+  checkpoint,
+  showHeading = true,
+}: {
+  checkpoint: Checkpoint
+  /** Left out where the mile is already shown just above, as in the checkpoint list */
+  showHeading?: boolean
+}) {
   const setBy = levelSetBy(checkpoint)
   const warnings = warningsFor(checkpoint)
 
   return (
     <div className="grid min-w-52 gap-1.5 text-sm text-slate-900">
-      <h3 className="text-base font-semibold">Mile {Math.round(checkpoint.mile)}</h3>
+      {showHeading && (
+        <h3 className="text-base font-semibold">Mile {Math.round(checkpoint.mile)}</h3>
+      )}
       <p>{formatEta(checkpoint.eta, checkpoint.time_zone)}</p>
       <p className="flex flex-wrap items-center gap-x-2">
         <LevelTag level={checkpoint.level} />

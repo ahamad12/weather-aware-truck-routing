@@ -148,3 +148,131 @@ describe('PlaceCombobox', () => {
     await waitFor(() => expect(searchPlaces).toHaveBeenCalledTimes(1))
   })
 })
+
+describe('PlaceCombobox with a keyboard and a screen reader', () => {
+  it('says it is collapsed until suggestions are showing', async () => {
+    renderWithClient(<Harness />)
+    const input = screen.getByLabelText('Origin')
+
+    expect(input).toHaveAttribute('aria-expanded', 'false')
+
+    await userEvent.type(input, 'den')
+    await screen.findByRole('option', { name: 'Denver, Colorado' })
+
+    expect(input).toHaveAttribute('aria-expanded', 'true')
+  })
+
+  it('says it is collapsed again once a place is picked', async () => {
+    renderWithClient(<Harness />)
+    const input = screen.getByLabelText('Origin')
+    await userEvent.type(input, 'den')
+
+    await userEvent.click(await screen.findByRole('option', { name: 'Denver, Colorado' }))
+
+    expect(input).toHaveAttribute('aria-expanded', 'false')
+  })
+
+  it('picks a suggestion with the arrow keys and Enter', async () => {
+    const onChange = vi.fn<(p: Place | null) => void>()
+    renderWithClient(<Harness onChange={onChange} />)
+    await userEvent.type(screen.getByLabelText('Origin'), 'den')
+    await screen.findByRole('option', { name: 'Denver, Colorado' })
+
+    await userEvent.keyboard('{ArrowDown}{Enter}')
+
+    expect(onChange).toHaveBeenLastCalledWith(DENVER_NC)
+    expect(screen.getByLabelText('Origin')).toHaveValue('Denver, North Carolina')
+  })
+
+  it('closes the suggestions with Escape and keeps what was typed', async () => {
+    renderWithClient(<Harness />)
+    const input = screen.getByLabelText('Origin')
+    await userEvent.type(input, 'den')
+    await screen.findByRole('option', { name: 'Denver, Colorado' })
+
+    await userEvent.keyboard('{Escape}')
+
+    expect(screen.queryByRole('option')).not.toBeInTheDocument()
+    expect(input).toHaveAttribute('aria-expanded', 'false')
+    expect(input).toHaveValue('den')
+    expect(input).toHaveFocus()
+  })
+
+  it('opens the suggestions again when typing continues after Escape', async () => {
+    renderWithClient(<Harness />)
+    const input = screen.getByLabelText('Origin')
+    await userEvent.type(input, 'den')
+    await screen.findByRole('option', { name: 'Denver, Colorado' })
+    await userEvent.keyboard('{Escape}')
+
+    await userEvent.type(input, 'v')
+
+    expect(await screen.findByRole('option', { name: 'Denver, Colorado' })).toBeInTheDocument()
+  })
+
+  it('links the box to its list so a screen reader can follow the highlighted suggestion', async () => {
+    renderWithClient(<Harness />)
+    const input = screen.getByLabelText('Origin')
+    await userEvent.type(input, 'den')
+    await screen.findByRole('option', { name: 'Denver, Colorado' })
+
+    const list = screen.getByRole('listbox')
+    expect(input).toHaveAttribute('aria-controls', list.id)
+    await waitFor(() => expect(input).toHaveAttribute('aria-activedescendant'))
+    const active = document.getElementById(input.getAttribute('aria-activedescendant') ?? '')
+    expect(active).toHaveAccessibleName('Denver, Colorado')
+  })
+
+  it('announces how many suggestions there are', async () => {
+    renderWithClient(<Harness />)
+    await userEvent.type(screen.getByLabelText('Origin'), 'den')
+    await screen.findByRole('option', { name: 'Denver, Colorado' })
+
+    expect(screen.getByText('2 suggestions')).toHaveAttribute('aria-live', 'polite')
+  })
+})
+
+describe('PlaceCombobox highlighting', () => {
+  it('announces the first suggestion as soon as the list opens', async () => {
+    renderWithClient(<Harness />)
+    const input = screen.getByLabelText('Origin')
+    await userEvent.type(input, 'den')
+    await screen.findByRole('option', { name: 'Denver, Colorado' })
+
+    await waitFor(() => expect(input).toHaveAttribute('aria-activedescendant'))
+    expect(screen.getByRole('option', { name: 'Denver, Colorado' })).toHaveAttribute(
+      'aria-selected',
+      'true',
+    )
+  })
+
+  it('moves to the second suggestion on the first arrow key, and back with the up arrow', async () => {
+    renderWithClient(<Harness />)
+    const input = screen.getByLabelText('Origin')
+    await userEvent.type(input, 'den')
+    await screen.findByRole('option', { name: 'Denver, Colorado' })
+
+    await userEvent.keyboard('{ArrowDown}')
+    expect(screen.getByRole('option', { name: 'Denver, North Carolina' })).toHaveAttribute(
+      'aria-selected',
+      'true',
+    )
+
+    await userEvent.keyboard('{ArrowUp}')
+    expect(screen.getByRole('option', { name: 'Denver, Colorado' })).toHaveAttribute(
+      'aria-selected',
+      'true',
+    )
+  })
+
+  it('does not point at a suggestion once the list has closed', async () => {
+    renderWithClient(<Harness />)
+    const input = screen.getByLabelText('Origin')
+    await userEvent.type(input, 'den')
+    await screen.findByRole('option', { name: 'Denver, Colorado' })
+
+    await userEvent.keyboard('{Escape}')
+
+    expect(input).not.toHaveAttribute('aria-activedescendant')
+  })
+})

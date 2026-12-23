@@ -1,5 +1,5 @@
 import { Command as CommandPrimitive } from 'cmdk'
-import { useId, useState } from 'react'
+import { useEffect, useId, useRef, useState } from 'react'
 import { Command, CommandItem, CommandList } from '@/components/ui/command'
 import { Button } from '@/components/ui/button'
 import { MIN_SEARCH_LENGTH, usePlaceSuggestions } from '@/hooks/usePlaceSuggestions'
@@ -26,10 +26,48 @@ export function PlaceCombobox({ label, value, onChange, error, disabled, placeho
   const errorId = `${id}-error`
   const [text, setText] = useState(value?.name ?? '')
   const [open, setOpen] = useState(false)
+  const inputRef = useRef<HTMLInputElement>(null)
 
   const suggestions = usePlaceSuggestions(text, open && !value)
   const searching = text.trim().length >= MIN_SEARCH_LENGTH
   const showList = open && !value && searching
+
+  // cmdk always writes aria-expanded="true" on its input and spreads its own props after ours. It also
+  // only names the highlighted item after the first key press, and leaves it named after the list has
+  // gone. So the real state is written here, for screen readers.
+  useEffect(() => {
+    const input = inputRef.current
+    const root = input?.closest('[cmdk-root]')
+    if (!input || !root) return
+    const sync = () => {
+      input.setAttribute('aria-expanded', String(showList))
+      // With the list closed there are no items, so this also clears a name left from before.
+      const item = root.querySelector('[cmdk-item][aria-selected="true"]')
+      if (item?.id) input.setAttribute('aria-activedescendant', item.id)
+      else input.removeAttribute('aria-activedescendant')
+    }
+    sync()
+    // cmdk marks the highlighted item after this effect has run, so keep in step with it.
+    const observer = new MutationObserver(sync)
+    observer.observe(root, {
+      subtree: true,
+      childList: true,
+      attributes: true,
+      // Only the highlight, never the attributes written here, or each write would trigger the next.
+      attributeFilter: ['aria-selected'],
+    })
+    return () => observer.disconnect()
+  }, [showList])
+
+  const announcement = !showList
+    ? ''
+    : suggestions.isError
+      ? 'Place search failed'
+      : !suggestions.data || suggestions.waiting || suggestions.isFetching
+        ? 'Searching'
+        : suggestions.data.length === 0
+          ? 'No matches'
+          : `${suggestions.data.length} ${suggestions.data.length === 1 ? 'suggestion' : 'suggestions'}`
 
   const pick = (place: Place) => {
     setText(place.name)
@@ -55,6 +93,7 @@ export function PlaceCombobox({ label, value, onChange, error, disabled, placeho
         className="relative overflow-visible bg-transparent p-0"
       >
         <CommandPrimitive.Input
+          ref={inputRef}
           value={text}
           onValueChange={(next) => {
             setText(next)
@@ -63,6 +102,13 @@ export function PlaceCombobox({ label, value, onChange, error, disabled, placeho
             if (value) onChange(null)
           }}
           onFocus={() => setOpen(true)}
+          onKeyDown={(event) => {
+            // Escape closes the suggestions and keeps what was typed.
+            if (event.key === 'Escape' && showList) {
+              event.preventDefault()
+              setOpen(false)
+            }
+          }}
           disabled={disabled}
           placeholder={placeholder}
           autoComplete="off"
@@ -86,6 +132,10 @@ export function PlaceCombobox({ label, value, onChange, error, disabled, placeho
           </CommandList>
         )}
       </Command>
+      {/* Read out as the list changes. Not role=status, so a page has one status message at a time. */}
+      <p aria-live="polite" className="sr-only">
+        {announcement}
+      </p>
       {error && (
         <p id={errorId} className={cn('text-sm text-destructive')}>
           {error}

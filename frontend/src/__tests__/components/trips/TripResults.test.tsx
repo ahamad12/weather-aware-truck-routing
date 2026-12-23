@@ -140,3 +140,18 @@ describe('the rest of the panel', () => {
     expect(screen.getByTestId('trip-results')).not.toHaveClass('opacity-50')
   })
 })
+
+describe('checkpoints', () => {
+  it('lists the checkpoints of the selected route, and follows the selection', () => {
+    const trip = makeTrip()
+    const { rerender } = render(
+      <TripResults trip={trip} selectedRouteId={11} onSelectRoute={() => {}} />,
+    )
+    expect(screen.getByText(/Checkpoints on Route 1/)).toBeInTheDocument()
+
+    rerender(<TripResults trip={trip} selectedRouteId={12} onSelectRoute={() => {}} />)
+
+    expect(screen.getByText(/Checkpoints on Route 2/)).toBeInTheDocument()
+    expect(screen.queryByText(/Checkpoints on Route 1/)).not.toBeInTheDocument()
+  })
+})

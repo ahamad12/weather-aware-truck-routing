@@ -1,3 +1,4 @@
+import { CheckpointList } from '@/components/trips/CheckpointList'
 import { Notices } from '@/components/trips/Notices'
 import { Recommendation } from '@/components/trips/Recommendation'
 import { RouteCard } from '@/components/trips/RouteCard'
@@ -14,6 +15,7 @@ type Props = {
 
 export function TripResults({ trip, selectedRouteId, onSelectRoute, dimmed = false }: Props) {
   const routes = [...trip.routes].sort((a, b) => a.rank - b.rank)
+  const selected = routes.find((route) => route.id === selectedRouteId)
 
   return (
     <div
@@ -35,6 +37,7 @@ export function TripResults({ trip, selectedRouteId, onSelectRoute, dimmed = fal
           </li>
         ))}
       </ul>
+      {selected && <CheckpointList key={selected.id} route={selected} />}
       <p className="text-xs text-muted-foreground">ETAs assume non-stop driving.</p>
     </div>
   )

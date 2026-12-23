@@ -45,7 +45,10 @@ export default function App() {
 
   return (
     <main className="flex flex-col md:grid md:h-dvh md:grid-cols-[380px_1fr]">
-      <aside className="grid content-start gap-5 border-slate-200 bg-slate-50 p-5 text-slate-900 md:overflow-y-auto md:border-r">
+      <aside
+        aria-label="Trip planner"
+        className="grid content-start gap-5 border-slate-200 bg-slate-50 p-5 text-slate-900 md:overflow-y-auto md:border-r"
+      >
         <h1 className="text-lg font-bold">Weather-Aware Truck Routing</h1>
 
         {folded && <TripSummaryBar trip={trip} onEdit={() => setEditing(true)} />}
