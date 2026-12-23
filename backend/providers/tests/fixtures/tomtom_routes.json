@@ -1,0 +1,489 @@
+{
+ "formatVersion": "0.0.12",
+ "routes": [
+  {
+   "summary": {
+    "lengthInMeters": 399606,
+    "travelTimeInSeconds": 13498
+   },
+   "legs": [
+    {
+     "points": [
+      {
+       "latitude": 39.0997,
+       "longitude": -94.57856
+      },
+      {
+       "latitude": 39.07834,
+       "longitude": -94.53827
+      },
+      {
+       "latitude": 39.04785,
+       "longitude": -94.46161
+      },
+      {
+       "latitude": 39.03114,
+       "longitude": -94.28008
+      },
+      {
+       "latitude": 39.01267,
+       "longitude": -94.09877
+      },
+      {
+       "latitude": 39.0041,
+       "longitude": -93.84936
+      },
+      {
+       "latitude": 38.99173,
+       "longitude": -93.61022
+      },
+      {
+       "latitude": 38.97332,
+       "longitude": -93.32864
+      },
+      {
+       "latitude": 38.94698,
+       "longitude": -92.99878
+      },
+      {
+       "latitude": 38.93653,
+       "longitude": -92.73659
+      },
+      {
+       "latitude": 38.97235,
+       "longitude": -92.52307
+      },
+      {
+       "latitude": 38.9688,
+       "longitude": -92.3292
+      },
+      {
+       "latitude": 38.95413,
+       "longitude": -92.14992
+      },
+      {
+       "latitude": 38.93555,
+       "longitude": -91.84787
+      },
+      {
+       "latitude": 38.90107,
+       "longitude": -91.57577
+      },
+      {
+       "latitude": 38.86687,
+       "longitude": -91.35351
+      },
+      {
+       "latitude": 38.82114,
+       "longitude": -91.18902
+      },
+      {
+       "latitude": 38.82972,
+       "longitude": -91.02494
+      },
+      {
+       "latitude": 38.80999,
+       "longitude": -90.86898
+      },
+      {
+       "latitude": 38.76301,
+       "longitude": -90.76684
+      },
+      {
+       "latitude": 38.70562,
+       "longitude": -90.67531
+      },
+      {
+       "latitude": 38.65442,
+       "longitude": -90.5619
+      },
+      {
+       "latitude": 38.63768,
+       "longitude": -90.43437
+      },
+      {
+       "latitude": 38.62969,
+       "longitude": -90.34265
+      },
+      {
+       "latitude": 38.632,
+       "longitude": -90.26243
+      },
+      {
+       "latitude": 38.62583,
+       "longitude": -90.20195
+      },
+      {
+       "latitude": 38.62686,
+       "longitude": -90.19891
+      }
+     ]
+    }
+   ],
+   "progress": [
+    {
+     "pointIndex": 0,
+     "travelTimeInSeconds": 0,
+     "distanceInMeters": 0
+    },
+    {
+     "pointIndex": 2,
+     "travelTimeInSeconds": 518,
+     "distanceInMeters": 10982
+    },
+    {
+     "pointIndex": 3,
+     "travelTimeInSeconds": 1086,
+     "distanceInMeters": 22066
+    },
+    {
+     "pointIndex": 4,
+     "travelTimeInSeconds": 1863,
+     "distanceInMeters": 45247
+    },
+    {
+     "pointIndex": 5,
+     "travelTimeInSeconds": 2862,
+     "distanceInMeters": 76610
+    },
+    {
+     "pointIndex": 8,
+     "travelTimeInSeconds": 4342,
+     "distanceInMeters": 124462
+    },
+    {
+     "pointIndex": 9,
+     "travelTimeInSeconds": 5498,
+     "distanceInMeters": 161272
+    },
+    {
+     "pointIndex": 10,
+     "travelTimeInSeconds": 6480,
+     "distanceInMeters": 192635
+    },
+    {
+     "pointIndex": 11,
+     "travelTimeInSeconds": 6650,
+     "distanceInMeters": 197802
+    },
+    {
+     "pointIndex": 12,
+     "travelTimeInSeconds": 7068,
+     "distanceInMeters": 209098
+    },
+    {
+     "pointIndex": 13,
+     "travelTimeInSeconds": 8017,
+     "distanceInMeters": 237753
+    },
+    {
+     "pointIndex": 14,
+     "travelTimeInSeconds": 8958,
+     "distanceInMeters": 268686
+    },
+    {
+     "pointIndex": 16,
+     "travelTimeInSeconds": 9970,
+     "distanceInMeters": 301728
+    },
+    {
+     "pointIndex": 17,
+     "travelTimeInSeconds": 10573,
+     "distanceInMeters": 319522
+    },
+    {
+     "pointIndex": 18,
+     "travelTimeInSeconds": 11064,
+     "distanceInMeters": 333475
+    },
+    {
+     "pointIndex": 19,
+     "travelTimeInSeconds": 11378,
+     "distanceInMeters": 342223
+    },
+    {
+     "pointIndex": 20,
+     "travelTimeInSeconds": 11710,
+     "distanceInMeters": 352210
+    },
+    {
+     "pointIndex": 21,
+     "travelTimeInSeconds": 11983,
+     "distanceInMeters": 360229
+    },
+    {
+     "pointIndex": 23,
+     "travelTimeInSeconds": 12958,
+     "distanceInMeters": 388666
+    },
+    {
+     "pointIndex": 24,
+     "travelTimeInSeconds": 13216,
+     "distanceInMeters": 395953
+    },
+    {
+     "pointIndex": 25,
+     "travelTimeInSeconds": 13322,
+     "distanceInMeters": 398676
+    },
+    {
+     "pointIndex": 26,
+     "travelTimeInSeconds": 13498,
+     "distanceInMeters": 399606
+    }
+   ]
+  },
+  {
+   "summary": {
+    "lengthInMeters": 447769,
+    "travelTimeInSeconds": 18184
+   },
+   "legs": [
+    {
+     "points": [
+      {
+       "latitude": 39.0997,
+       "longitude": -94.57856
+      },
+      {
+       "latitude": 39.05899,
+       "longitude": -94.49268
+      },
+      {
+       "latitude": 38.9787,
+       "longitude": -94.45194
+      },
+      {
+       "latitude": 38.90189,
+       "longitude": -94.33505
+      },
+      {
+       "latitude": 38.86427,
+       "longitude": -94.05225
+      },
+      {
+       "latitude": 38.77821,
+       "longitude": -93.83278
+      },
+      {
+       "latitude": 38.76804,
+       "longitude": -93.53383
+      },
+      {
+       "latitude": 38.70456,
+       "longitude": -93.23737
+      },
+      {
+       "latitude": 38.68284,
+       "longitude": -92.99123
+      },
+      {
+       "latitude": 38.65199,
+       "longitude": -92.77974
+      },
+      {
+       "latitude": 38.61172,
+       "longitude": -92.53583
+      },
+      {
+       "latitude": 38.57675,
+       "longitude": -92.28807
+      },
+      {
+       "latitude": 38.55001,
+       "longitude": -92.14764
+      },
+      {
+       "latitude": 38.4963,
+       "longitude": -91.94182
+      },
+      {
+       "latitude": 38.46566,
+       "longitude": -91.8163
+      },
+      {
+       "latitude": 38.46523,
+       "longitude": -91.65905
+      },
+      {
+       "latitude": 38.472,
+       "longitude": -91.48486
+      },
+      {
+       "latitude": 38.39143,
+       "longitude": -91.36936
+      },
+      {
+       "latitude": 38.42199,
+       "longitude": -91.21418
+      },
+      {
+       "latitude": 38.44742,
+       "longitude": -91.07804
+      },
+      {
+       "latitude": 38.43596,
+       "longitude": -90.93461
+      },
+      {
+       "latitude": 38.50162,
+       "longitude": -90.70556
+      },
+      {
+       "latitude": 38.53746,
+       "longitude": -90.50537
+      },
+      {
+       "latitude": 38.63411,
+       "longitude": -90.45001
+      },
+      {
+       "latitude": 38.62912,
+       "longitude": -90.30863
+      },
+      {
+       "latitude": 38.62688,
+       "longitude": -90.19891
+      },
+      {
+       "latitude": 38.62686,
+       "longitude": -90.19891
+      }
+     ]
+    }
+   ],
+   "progress": [
+    {
+     "pointIndex": 0,
+     "travelTimeInSeconds": 0,
+     "distanceInMeters": 0
+    },
+    {
+     "pointIndex": 1,
+     "travelTimeInSeconds": 496,
+     "distanceInMeters": 10337
+    },
+    {
+     "pointIndex": 2,
+     "travelTimeInSeconds": 1058,
+     "distanceInMeters": 19836
+    },
+    {
+     "pointIndex": 3,
+     "travelTimeInSeconds": 1397,
+     "distanceInMeters": 26776
+    },
+    {
+     "pointIndex": 4,
+     "travelTimeInSeconds": 2775,
+     "distanceInMeters": 63692
+    },
+    {
+     "pointIndex": 5,
+     "travelTimeInSeconds": 3239,
+     "distanceInMeters": 76955
+    },
+    {
+     "pointIndex": 6,
+     "travelTimeInSeconds": 5145,
+     "distanceInMeters": 130451
+    },
+    {
+     "pointIndex": 7,
+     "travelTimeInSeconds": 5284,
+     "distanceInMeters": 133968
+    },
+    {
+     "pointIndex": 8,
+     "travelTimeInSeconds": 6019,
+     "distanceInMeters": 143921
+    },
+    {
+     "pointIndex": 9,
+     "travelTimeInSeconds": 7150,
+     "distanceInMeters": 172135
+    },
+    {
+     "pointIndex": 10,
+     "travelTimeInSeconds": 8213,
+     "distanceInMeters": 196514
+    },
+    {
+     "pointIndex": 11,
+     "travelTimeInSeconds": 9076,
+     "distanceInMeters": 220841
+    },
+    {
+     "pointIndex": 12,
+     "travelTimeInSeconds": 9612,
+     "distanceInMeters": 235653
+    },
+    {
+     "pointIndex": 13,
+     "travelTimeInSeconds": 10302,
+     "distanceInMeters": 252923
+    },
+    {
+     "pointIndex": 14,
+     "travelTimeInSeconds": 10897,
+     "distanceInMeters": 268468
+    },
+    {
+     "pointIndex": 15,
+     "travelTimeInSeconds": 11988,
+     "distanceInMeters": 291525
+    },
+    {
+     "pointIndex": 16,
+     "travelTimeInSeconds": 12496,
+     "distanceInMeters": 304472
+    },
+    {
+     "pointIndex": 17,
+     "travelTimeInSeconds": 13135,
+     "distanceInMeters": 319551
+    },
+    {
+     "pointIndex": 18,
+     "travelTimeInSeconds": 13955,
+     "distanceInMeters": 336898
+    },
+    {
+     "pointIndex": 19,
+     "travelTimeInSeconds": 14842,
+     "distanceInMeters": 356930
+    },
+    {
+     "pointIndex": 20,
+     "travelTimeInSeconds": 14985,
+     "distanceInMeters": 359294
+    },
+    {
+     "pointIndex": 21,
+     "travelTimeInSeconds": 15780,
+     "distanceInMeters": 380003
+    },
+    {
+     "pointIndex": 22,
+     "travelTimeInSeconds": 16550,
+     "distanceInMeters": 404678
+    },
+    {
+     "pointIndex": 23,
+     "travelTimeInSeconds": 17251,
+     "distanceInMeters": 425090
+    },
+    {
+     "pointIndex": 25,
+     "travelTimeInSeconds": 17882,
+     "distanceInMeters": 443398
+    },
+    {
+     "pointIndex": 26,
+     "travelTimeInSeconds": 18184,
+     "distanceInMeters": 447769
+    }
+   ]
+  }
+ ]
+}

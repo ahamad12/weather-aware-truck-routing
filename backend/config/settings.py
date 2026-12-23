@@ -34,6 +34,13 @@ WSGI_APPLICATION = "config.wsgi.application"
 # Trips and cached forecasts live in PostgreSQL (see spec/data-model.md).
 DATABASES = {"default": env.db("DATABASE_URL")}
 
+# Outside services. The TomTom key stays in backend/.env and is never committed.
+TOMTOM_API_KEY = env("TOMTOM_API_KEY", default="")
+OPEN_METEO_URL = env("OPEN_METEO_URL", default="https://api.open-meteo.com/v1/forecast")
+OPEN_METEO_BATCH_SIZE = env.int("OPEN_METEO_BATCH_SIZE", default=100)
+# The slowest test trip took 25 s to route (docs/routing-test.md).
+PROVIDER_TIMEOUT_S = env.float("PROVIDER_TIMEOUT_S", default=60.0)
+
 REST_FRAMEWORK = {
     "DEFAULT_AUTHENTICATION_CLASSES": [],
     "UNAUTHENTICATED_USER": None,
