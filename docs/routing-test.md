@@ -25,3 +25,27 @@ fastest. Shared road is measured approximately, to within a few hundred metres.
 - Long trips are slow and large: up to 25 s and 57,000 points per route. The planner should
   simplify geometry early, the screen needs a clear progress message, and asking for fewer
   alternatives is worth measuring.
+
+## Route selection on the 7 trips (task 5)
+
+Run on December 23, 2026 with `python manage.py try_routes`, which calls `find_routes` against live TomTom
+(same truck and 70,000 lb as above). The time limit loosens 25%, 40%, 60% on TomTom's own routes first;
+side-waypoint routes are requested only if that leaves fewer than 3. "Most shared road" is the highest
+share between any two kept routes, in either direction, within 150 m (the limit is 80%).
+
+| Trip                     | Routes | Generated | Extra time vs fastest | Most shared road | Requests | Time |
+| ------------------------ | ------ | --------- | --------------------- | ---------------- | -------- | ---- |
+| Kansas City to St. Louis | 3      | 0         | 33%, 52%              | 41%              | 1        | 3 s  |
+| Salt Lake City to Boise  | 3      | 0         | 17%, 36%              | 72%              | 1        | 4 s  |
+| Dallas to Atlanta        | 3      | 0         | 12%, 21%              | 65%              | 1        | 8 s  |
+| Denver to Chicago        | 3      | 1         | 14%, 14%              | 51%              | 3        | 11 s |
+| Los Angeles to Chicago   | 3      | 0         | 7%, 26%               | 4%               | 1        | 24 s |
+| New York to Los Angeles  | 3      | 1         | 3%, 4%                | 51%              | 3        | 17 s |
+| Seattle to Miami         | 3      | 0         | 5%, 6%                | 39%              | 1        | 29 s |
+
+- Every trip reaches 3 distinct routes. New York to Los Angeles, where TomTom returns only 2, gets its
+  third from one side waypoint, and so does Denver to Chicago.
+- 5 of 7 trips need a single TomTom request. The other two need 3, so generation costs 2 extra requests
+  and about 6 to 9 seconds at most here.
+- Kansas City to St. Louis only gets 3 routes by loosening to 60% (the second is 33% longer, the third 52%).
+  Short trips have few real alternatives, which matches the earlier research.

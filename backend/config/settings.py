@@ -44,6 +44,7 @@ PROVIDER_TIMEOUT_S = env.float("PROVIDER_TIMEOUT_S", default=60.0)
 REST_FRAMEWORK = {
     "DEFAULT_AUTHENTICATION_CLASSES": [],
     "UNAUTHENTICATED_USER": None,
+    "EXCEPTION_HANDLER": "trips.exceptions.api_exception_handler",
 }
 
 LANGUAGE_CODE = "en-us"
