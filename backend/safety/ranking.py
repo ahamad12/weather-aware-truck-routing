@@ -81,7 +81,7 @@ def recommend(routes: Sequence[RouteSummary]) -> Recommendation:
 
 
 def _ranking_key(route: RouteSummary) -> tuple:
-    """Miles compare to the nearest mile and average risk to two decimals, so
+    """Miles compare to the nearest mile and average risk to three decimals, so
     noise never decides. Any No Travel stretch, however short, still counts."""
     miles = route.miles_by_level
     return (
@@ -89,7 +89,7 @@ def _ranking_key(route: RouteSummary) -> tuple:
         _nearest(miles[RiskLevel.NO_TRAVEL]),
         _nearest(miles[RiskLevel.SEVERE]),
         _nearest(miles[RiskLevel.HIGH]),
-        _nearest(route.average_risk * 100),
+        _nearest(route.average_risk * 1000),
         route.travel_minutes,
         route.route_id,
     )
@@ -102,7 +102,7 @@ def _explain(best: RouteSummary, ranked: Sequence[RouteSummary]) -> str:
         return "Lowest weather risk, and no other route is faster."
 
     benefit = "has a lower average risk"
-    for level in (RiskLevel.NO_TRAVEL, RiskLevel.SEVERE, RiskLevel.HIGH):
+    for level in (RiskLevel.NO_TRAVEL, RiskLevel.SEVERE, RiskLevel.HIGH, RiskLevel.MODERATE):
         avoided = fastest.miles_by_level[level] - best.miles_by_level[level]
         if _nearest(avoided) > 0 or (level == RiskLevel.NO_TRAVEL and avoided > 0):
             name = level.name.replace("_", " ").title()

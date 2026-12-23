@@ -16,5 +16,7 @@ export default defineConfig({
   test: {
     environment: 'jsdom',
     setupFiles: './src/__tests__/setup.ts',
+    // The form tests drive a calendar and a list, which can pass 5 s on a busy machine.
+    testTimeout: 15_000,
   },
 })

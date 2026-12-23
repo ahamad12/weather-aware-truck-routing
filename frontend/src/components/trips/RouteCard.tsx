@@ -96,7 +96,7 @@ export function RouteCard({
         <span>{dangerSentence(severe, noTravel)}</span>
       </span>
       <span className="text-muted-foreground">
-        Average risk {route.average_risk.toFixed(1)} of 5
+        Average risk {route.average_risk.toFixed(3)} of 5
       </span>
       {route.source === 'generated' && (
         <span className="text-xs text-muted-foreground">

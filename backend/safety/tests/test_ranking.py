@@ -13,6 +13,14 @@ def route(route_id, minutes=600, **miles):
     return RouteSummary(route_id, minutes, by_level)
 
 
+def seattle_to_miami():
+    """Two real routes: "good" has 20 fewer Moderate miles but takes 3 minutes longer."""
+    return [
+        RouteSummary(route_id, minutes, dict.fromkeys(RiskLevel, 0.0) | {LOW: low, MODERATE: mod})
+        for route_id, minutes, low, mod in (("bad", 3300, 3499, 50), ("good", 3303, 3523, 30))
+    ]
+
+
 def order(*routes):
     return [r.route_id for r in recommend(routes).ranked]
 
@@ -65,6 +73,13 @@ class TestRankingOrder:
             "bad",
         ]
 
+    def test_a_few_moderate_miles_decide_on_a_long_trip(self):
+        """Seattle to Miami: 1.014 against 1.008, which two decimals would call a tie."""
+        assert order(*seattle_to_miami()) == ["good", "bad"]
+
+    def test_average_risk_differences_under_a_thousandth_do_not_decide(self):
+        assert order(route("bad", 601), route("good", 600, moderate=0.2)) == ["good", "bad"]
+
     def test_shortest_time(self):
         assert order(route("bad", 601), route("good", 600)) == ["good", "bad"]
 
@@ -73,11 +88,10 @@ class TestRankingOrder:
             route("bad", 500, no_travel=20), route("good", 900, no_travel=10, severe=400)
         ) == ["good", "bad"]
 
-    def test_differences_under_half_a_mile_do_not_decide(self):
-        assert order(route("bad", 700, severe=9.8), route("good", 600, severe=10.2)) == [
-            "good",
-            "bad",
-        ]
+    def test_miles_that_round_the_same_leave_it_to_average_risk(self):
+        bad = route("bad", 500, severe=9.8, moderate=50)
+        good = route("good", 900, severe=10.2)
+        assert order(bad, good) == ["good", "bad"]
 
     def test_a_tiny_no_travel_stretch_still_counts(self):
         assert order(route("bad", 500, no_travel=0.2), route("good", 900)) == ["good", "bad"]
@@ -110,7 +124,7 @@ class TestRecommendation:
             (
                 {"moderate": 90},
                 {},
-                "1 h 40 min longer than the fastest route, but has a lower average risk.",
+                "1 h 40 min longer than the fastest route, but avoids 90 Moderate miles.",
             ),
         ],
     )
@@ -118,6 +132,21 @@ class TestRecommendation:
         result = recommend([route("fast", 600, **fastest), route("safe", 700, **best)])
         assert result.recommended.route_id == "safe"
         assert result.reason == reason
+
+    def test_reason_names_the_moderate_miles_when_average_risk_decides(self):
+        assert (
+            recommend(seattle_to_miami()).reason
+            == "3 min longer than the fastest route, but avoids 20 Moderate miles."
+        )
+
+    def test_reason_claims_no_avoided_miles_when_there_are_none(self):
+        """A longer route can have the same Moderate miles and still a lower average."""
+        fast = route("fast", 600, moderate=100)
+        longer = RouteSummary("safe", 700, fast.miles_by_level | {LOW: 600.0})
+        assert (
+            recommend([fast, longer]).reason
+            == "1 h 40 min longer than the fastest route, but has a lower average risk."
+        )
 
     def test_reason_when_the_best_route_is_also_fastest(self):
         result = recommend([route("a", 600), route("b", 700)])

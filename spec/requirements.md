@@ -49,7 +49,7 @@
 | --- | ------------------------------------------------------------------------------------------------------------------------- | ----------------------------------- |
 | R20 | Each checkpoint covers the road halfway to its neighbours, so miles by level add up to the route length                   | Default                             |
 | R21 | Routes compare by fewest No Travel miles, then fewest Severe miles, fewest High miles, lowest average risk, shortest time | Brief; No Travel first is a default |
-| R22 | Miles compare to the nearest mile and average risk to two decimals. Any No Travel stretch still counts, however short     | Default                             |
+| R22 | Miles compare to the nearest mile and average risk to three decimals. Any No Travel stretch still counts, however short   | Default                             |
 | R23 | Average risk is weighted by miles, from 1 (Low) to 5 (No Travel)                                                          | Default                             |
 | R24 | If every route has No Travel miles, none is recommended                                                                   | Default                             |
 | R25 | The recommendation gives its reason in words, with the extra time against the fastest route                               | Default                             |

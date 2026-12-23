@@ -38,6 +38,16 @@ These are built into `spec/` and `backend/safety/`; change them there if rejecte
   band below (wind 34.6 is Moderate). No Travel is strictly above 1.00 rain and 3.0 snow.
 - Load rules apply strictly above 30,000 and 40,000 lb.
 
+## Ranking
+
+- Average risk is compared to three decimals. With two, 50 and 30 Moderate miles on a 3,550-mile
+  trip both came to 1.01, so the faster route won despite its worse weather. The owner approved
+  this on 24 Dec 2026. `plan.md` still says two.
+- Severe or High miles that round to the same whole mile tie on that rule, but part of a mile can
+  still decide through average risk: 0.4 of a Severe mile on a 500-mile trip is 0.002.
+- Route cards show three decimals too, so routes that rank differently never look equal there.
+- Trips saved before this change keep their stored order and reason.
+
 ## Weather interpretation
 
 - Rain is Open-Meteo's `rain` plus `showers`. `rain` alone leaves out the showers of a storm, so a

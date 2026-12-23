@@ -116,10 +116,10 @@ describe('RouteCard', () => {
     expect(screen.getByText(sentence)).toBeInTheDocument()
   })
 
-  it('shows the average risk to one decimal', () => {
+  it('shows the average risk to three decimals, the precision routes are compared at', () => {
     show({ average_risk: 1.4567 })
 
-    expect(screen.getByText('Average risk 1.5 of 5')).toBeInTheDocument()
+    expect(screen.getByText('Average risk 1.457 of 5')).toBeInTheDocument()
   })
 
   it('does not draw an empty bar for a route with no miles', () => {
