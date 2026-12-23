@@ -21,6 +21,14 @@ const NETWORK_ERROR: ApiError = {
   message: 'The server could not be reached. Check your connection and try again.',
 }
 
+const SERVER_ERROR: ApiError = {
+  code: 'server_error',
+  message: 'The server had a problem. Try again in a moment.',
+}
+
+/** What an answer that is not the API's own means: a crash of ours, or something in between. */
+const unreadable = (status: number) => (status === 500 ? SERVER_ERROR : NETWORK_ERROR)
+
 function isApiError(body: unknown): body is ApiError {
   return (
     typeof body === 'object' &&
@@ -45,11 +53,14 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
     body = await response.json()
   } catch {
     // An answer that is not JSON, such as a proxy's error page, is not the API's own.
-    throw new ApiRequestError(response.status, NETWORK_ERROR)
+    throw new ApiRequestError(response.status, unreadable(response.status))
   }
 
   if (!response.ok) {
-    throw new ApiRequestError(response.status, isApiError(body) ? body : NETWORK_ERROR)
+    throw new ApiRequestError(
+      response.status,
+      isApiError(body) ? body : unreadable(response.status),
+    )
   }
   // The API is our own, so the caller states the response shape.
   const data: T = body

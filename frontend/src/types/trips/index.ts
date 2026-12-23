@@ -79,6 +79,8 @@ export type ErrorCode =
   | 'routing_unavailable'
   | 'weather_unavailable'
   | 'places_unavailable'
+  /** Never sent by the API: it failed without saying why */
+  | 'server_error'
   /** Never sent by the API: the request did not reach it, or the answer was not understood */
   | 'network_error'
 

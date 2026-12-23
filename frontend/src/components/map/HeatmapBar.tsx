@@ -77,7 +77,9 @@ export function HeatmapBar({ heatmap, error, onRetry, timeZone, mode, onModeChan
 
   const when = heatmap ? formatEta(hourAt(heatmap.start_at, hour), timeZone) : ''
   const worst = heatmap && mode === 'risk' ? worstLevelAt(heatmap, hour) : null
-  const gaps = heatmap?.risk[hour]?.includes(null) ?? false
+  const values = heatmap?.risk[hour] ?? []
+  const nothing = heatmap !== undefined && values.every((value) => value === null)
+  const gaps = !nothing && values.includes(null)
 
   return (
     <section
@@ -138,10 +140,11 @@ export function HeatmapBar({ heatmap, error, onRetry, timeZone, mode, onModeChan
         </ToggleGroup>
         <Legend mode={mode} />
       </div>
-      {(worst !== null || gaps) && (
+      {(worst !== null || gaps || nothing) && (
         <p className="flex flex-wrap gap-x-3 text-muted-foreground">
           {worst !== null && <span>Worst on the map: {riskName(worst)}</span>}
           {gaps && <span>Clear cells have no forecast.</span>}
+          {nothing && <span>There is no forecast for this hour.</span>}
         </p>
       )}
     </section>

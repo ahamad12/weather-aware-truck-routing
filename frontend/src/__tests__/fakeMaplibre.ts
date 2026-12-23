@@ -13,6 +13,8 @@ type FakeSource = {
 /** A stand-in for MapLibre that records what the app asks of it and lets a test fire events. */
 export class FakeMap {
   static instances: FakeMap[] = []
+  /** Makes the next map throw, as MapLibre does without WebGL. */
+  static failNext = false
   static last() {
     const map = FakeMap.instances.at(-1)
     if (!map) throw new Error('No map was created')
@@ -29,8 +31,13 @@ export class FakeMap {
   rendered: unknown[] = []
   canvas = { style: { cursor: '' } }
   triggerRepaint = vi.fn<() => void>()
+  setStyle = vi.fn<(style: unknown) => void>()
 
   constructor(options: Record<string, unknown>) {
+    if (FakeMap.failNext) {
+      FakeMap.failNext = false
+      throw new Error('Failed to initialize WebGL')
+    }
     this.options = options
     FakeMap.instances.push(this)
   }
@@ -144,6 +151,7 @@ export class FakeMarker {
 
 export function resetFakes() {
   FakeMap.instances = []
+  FakeMap.failNext = false
   FakePopup.instances = []
   FakeMarker.instances = []
 }

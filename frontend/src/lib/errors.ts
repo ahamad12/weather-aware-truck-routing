@@ -26,6 +26,11 @@ const BY_CODE: Record<ErrorCode, { title: string; message: string; canRetry: boo
     message: 'Place suggestions are unavailable. Try again in a moment.',
     canRetry: true,
   },
+  server_error: {
+    title: 'The server had a problem',
+    message: 'Your trip details are kept. Try again in a moment.',
+    canRetry: true,
+  },
   network_error: {
     title: 'The server could not be reached',
     message: 'Check your connection and try again. Your trip details are kept.',

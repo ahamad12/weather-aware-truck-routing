@@ -183,3 +183,13 @@ describe('before the weather is there', () => {
     expect(screen.queryByRole('slider')).not.toBeInTheDocument()
   })
 })
+
+describe('an hour with no forecast anywhere', () => {
+  it('says so, and gives no worst level', () => {
+    show({ heatmap: makeHeatmap({ risk: hourly([null, null, null]) }) })
+
+    expect(screen.getByText('There is no forecast for this hour.')).toBeInTheDocument()
+    expect(screen.queryByText(/Worst on the map/)).not.toBeInTheDocument()
+    expect(screen.queryByText('Clear cells have no forecast.')).not.toBeInTheDocument()
+  })
+})

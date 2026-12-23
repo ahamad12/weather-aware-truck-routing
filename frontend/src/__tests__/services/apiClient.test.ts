@@ -129,3 +129,17 @@ describe('a failed call', () => {
     expect((await failure(() => apiGet('/api/x'))).code).toBe('network_error')
   })
 })
+
+describe('a failure inside the server', () => {
+  it('is told apart from not reaching the server at all', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi
+        .fn<typeof fetch>()
+        .mockResolvedValue(new Response('<h1>Server Error</h1>', { status: 500 })),
+    )
+
+    await expect(apiGet('/api/trips/x')).rejects.toMatchObject({ code: 'server_error' })
+    vi.unstubAllGlobals()
+  })
+})

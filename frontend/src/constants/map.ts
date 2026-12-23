@@ -1,4 +1,10 @@
 export const BASEMAP_STYLE_URL = 'https://tiles.openfreemap.org/styles/positron'
+// Used when the background map cannot be fetched.
+export const PLAIN_STYLE = {
+  version: 8 as const,
+  sources: {},
+  layers: [{ id: 'plain', type: 'background' as const, paint: { 'background-color': '#eef0f2' } }],
+}
 export const US_CENTER: [longitude: number, latitude: number] = [-98.5, 39.8]
 export const DEFAULT_ZOOM = 3.5
 

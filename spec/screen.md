@@ -47,15 +47,20 @@ The heatmap is drawn from the actual cell values. MapLibre's own heatmap layer c
 
 ## States
 
-| State               | What shows                                                                    |
-| ------------------- | ----------------------------------------------------------------------------- |
-| Start               | Form and a map of the lower 48 states                                         |
-| Planning            | The form is locked and a progress message shows. The old result stays, dimmed |
-| Heatmap loading     | Routes are usable; the slider is disabled                                     |
-| Input problem       | The message sits beside the field it is about                                 |
-| Service down        | What failed, with Retry. The form keeps its values                            |
-| Fewer than 3 routes | The routes found, and a note                                                  |
-| No safe route       | "Do not drive", with the routes still ranked                                  |
+| State                  | What shows                                                                    |
+| ---------------------- | ----------------------------------------------------------------------------- |
+| Start                  | Form and a map of the lower 48 states                                         |
+| Planning               | The form is locked and a progress message shows. The old result stays, dimmed |
+| Heatmap loading        | Routes are usable; the slider is disabled                                     |
+| Input problem          | The message sits beside the field it is about                                 |
+| Service down           | What failed, with Retry. The form keeps its values                            |
+| Fewer than 3 routes    | The routes found, and a note                                                  |
+| No safe route          | "Do not drive", with the routes still ranked                                  |
+| Offline or unreachable | The server could not be reached, with Retry. Nothing waits for ever           |
+| Server fault           | The server had a problem, with Retry                                          |
+| Heatmap fails          | A message and Retry under the map; routes and recommendation stay             |
+| Background map fails   | Routes and weather on a plain background, a note, and Retry                   |
+| No map in the browser  | A note; routes, risk and checkpoints are still listed                         |
 
 ## Accessibility
 

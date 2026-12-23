@@ -91,3 +91,12 @@ describe('describeError', () => {
     }
   })
 })
+
+describe('describeError for a server fault', () => {
+  it('blames the server, not the connection, and allows a retry', () => {
+    const shown = describeError(fail('server_error'))
+
+    expect(shown.title).toBe('The server had a problem')
+    expect(shown.canRetry).toBe(true)
+  })
+})

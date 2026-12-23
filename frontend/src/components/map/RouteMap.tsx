@@ -12,9 +12,11 @@ import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { CheckpointPopup } from '@/components/map/CheckpointPopup'
 import { addHeatmapLayer, type HeatmapLayer } from '@/components/map/heatmapLayer'
+import { MapNotice } from '@/components/map/MapNotice'
 import {
   BASEMAP_STYLE_URL,
   DEFAULT_ZOOM,
+  PLAIN_STYLE,
   FIT_MAX_ZOOM,
   FIT_PADDING,
   LAYERS,
@@ -134,14 +136,21 @@ function setData(map: MapLibreMap, id: string, data: SourceData) {
   void map.getSource<GeoJSONSource>(id)?.setData(data)
 }
 
-export function RouteMap({
+/** The map with its routes and heatmap. Retry after a failed background builds it all again. */
+export function RouteMap(props: Props) {
+  const [attempt, setAttempt] = useState(0)
+  return <MapView key={attempt} {...props} onRetry={() => setAttempt((n) => n + 1)} />
+}
+
+function MapView({
   trip,
   selectedRouteId,
   onSelectRoute,
   heatmap,
   heatmapMode = 'risk',
   heatmapTime,
-}: Props) {
+  onRetry,
+}: Props & { onRetry: () => void }) {
   const containerRef = useRef<HTMLDivElement>(null)
   const mapRef = useRef<MapLibreMap | null>(null)
   const [ready, setReady] = useState(false)
@@ -150,6 +159,7 @@ export function RouteMap({
   const fittedTripId = useRef<string | null>(null)
   const markersRef = useRef<Marker[]>([])
   const heatmapRef = useRef<HeatmapLayer | null>(null)
+  const [problem, setProblem] = useState<'background' | 'unsupported' | null>(null)
 
   // The map handlers outlive a render, so they read the newest values from here.
   const latest = useRef({ trip, selectedRouteId, onSelectRoute })
@@ -159,14 +169,36 @@ export function RouteMap({
 
   useEffect(() => {
     if (!containerRef.current) return
-    const map = new MapLibreMap({
-      container: containerRef.current,
-      style: BASEMAP_STYLE_URL,
-      center: US_CENTER,
-      zoom: DEFAULT_ZOOM,
-    })
+    let map: MapLibreMap
+    try {
+      map = new MapLibreMap({
+        container: containerRef.current,
+        style: BASEMAP_STYLE_URL,
+        center: US_CENTER,
+        zoom: DEFAULT_ZOOM,
+      })
+    } catch {
+      // Without WebGL there is no map, but the routes and their risk are still listed. Only trying
+      // to build the map tells us that, so this has to be set from the effect.
+      // oxlint-disable-next-line react/set-state-in-effect
+      setProblem('unsupported')
+      return
+    }
     mapRef.current = map
     map.addControl(new NavigationControl(), 'top-right')
+
+    // An error before the style has loaded means the background map cannot be had. The routes and
+    // heatmap are then drawn on a plain one. Later errors, such as a single tile, do no harm.
+    let styled = false
+    map.on('style.load', () => {
+      styled = true
+    })
+    map.on('error', () => {
+      if (styled) return
+      styled = true
+      map.setStyle(PLAIN_STYLE)
+      setProblem('background')
+    })
 
     map.on('load', () => {
       addRouteLayers(map)
@@ -277,9 +309,19 @@ export function RouteMap({
   }, [ready, heatmap, heatmapMode, heatmapTime])
 
   return (
-    <>
+    <div className="relative h-full w-full">
       <div ref={containerRef} className="h-full w-full" />
+      {problem === 'background' && (
+        <MapNotice onRetry={onRetry}>
+          The background map could not load. Routes and weather are drawn without it.
+        </MapNotice>
+      )}
+      {problem === 'unsupported' && (
+        <MapNotice>
+          The map cannot be shown in this browser. Routes, risk and checkpoints are still listed.
+        </MapNotice>
+      )}
       {popup && createPortal(<CheckpointPopup checkpoint={popup.checkpoint} />, popup.container)}
-    </>
+    </div>
   )
 }

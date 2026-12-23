@@ -458,3 +458,30 @@ describe('the weather map', () => {
     await waitFor(() => expect(slider()).toBeEnabled())
   })
 })
+
+describe('while a retry is running', () => {
+  it('shows the saved trip loading again, not the old failure', async () => {
+    window.history.replaceState(null, '', `/?trip=${makeTrip().id}`)
+    vi.mocked(getTrip).mockRejectedValueOnce(down('network_error', 0))
+    renderWithClient(<App />)
+    const alert = await screen.findByRole('alert')
+    vi.mocked(getTrip).mockReturnValue(new Promise(() => {}))
+
+    await userEvent.click(within(alert).getByRole('button', { name: 'Retry' }))
+
+    expect(await screen.findByRole('status')).toHaveTextContent('Loading trip')
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+  })
+
+  it('shows the weather map loading again, so Retry is not pressed twice', async () => {
+    vi.mocked(getHeatmap).mockRejectedValueOnce(down('weather_unavailable'))
+    await planned()
+    const alert = await screen.findByRole('alert')
+    vi.mocked(getHeatmap).mockReturnValue(new Promise(() => {}))
+
+    await userEvent.click(within(alert).getByRole('button', { name: 'Retry' }))
+
+    expect(await screen.findByText('Loading the weather map…')).toBeInTheDocument()
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+  })
+})
