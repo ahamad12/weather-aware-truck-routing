@@ -2,7 +2,7 @@ import pytest
 from rest_framework.exceptions import NotFound, ParseError, Throttled, ValidationError
 
 from providers.errors import NoRouteFound, ProviderUnavailable
-from trips.exceptions import BeyondForecast, api_exception_handler
+from trips.exceptions import BeyondForecast, InvalidInput, WeatherMissing, api_exception_handler
 
 
 def handle(exc):
@@ -71,3 +71,23 @@ def test_unreadable_json_is_invalid_input():
     status, body = handle(ParseError())
 
     assert (status, body["code"]) == (400, "invalid_input")
+
+
+def test_invalid_input_raised_by_a_service_names_its_field():
+    status, body = handle(
+        InvalidInput("That time does not exist.", {"departure_local": "Skipped."})
+    )
+
+    assert status == 400
+    assert body == {
+        "code": "invalid_input",
+        "message": "That time does not exist.",
+        "fields": {"departure_local": "Skipped."},
+    }
+
+
+def test_a_gap_in_the_forecast_is_reported_as_weather_unavailable():
+    status, body = handle(WeatherMissing())
+
+    assert (status, body["code"]) == (503, "weather_unavailable")
+    assert "cannot be scored" in body["message"]

@@ -19,9 +19,14 @@ class ApiError(Exception):
     code = "invalid_input"
     status_code = status.HTTP_400_BAD_REQUEST
 
-    def __init__(self, message: str):
+    def __init__(self, message: str, fields: dict[str, str] | None = None):
         self.message = message
+        self.fields = fields
         super().__init__(message)
+
+
+class InvalidInput(ApiError):
+    """Input that parses but is not allowed, such as a departure time the clocks skip."""
 
 
 class BeyondForecast(ApiError):
@@ -31,6 +36,17 @@ class BeyondForecast(ApiError):
     status_code = status.HTTP_422_UNPROCESSABLE_ENTITY
 
 
+class WeatherMissing(ProviderUnavailable):
+    """The forecast has a gap where we need it. Never scored as Low weather (R19)."""
+
+    def __init__(self) -> None:
+        super().__init__(
+            "weather",
+            "The forecast has gaps along this route, so it cannot be scored safely. "
+            "Try again later.",
+        )
+
+
 def api_exception_handler(exc, context):
     """The DRF exception handler. Returns None for bugs, so Django answers with a 500."""
     if isinstance(exc, ProviderUnavailable):
@@ -38,7 +54,7 @@ def api_exception_handler(exc, context):
     if isinstance(exc, NoRouteFound):
         return _error(422, "no_route", exc.message)
     if isinstance(exc, ApiError):
-        return _error(exc.status_code, exc.code, exc.message)
+        return _error(exc.status_code, exc.code, exc.message, exc.fields)
     if isinstance(exc, ValidationError):
         fields = _first_message_per_field(exc.detail)
         return _error(400, "invalid_input", "Some input is missing or invalid.", fields)
