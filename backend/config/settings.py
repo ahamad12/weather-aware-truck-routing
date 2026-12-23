@@ -45,6 +45,13 @@ REST_FRAMEWORK = {
     "DEFAULT_AUTHENTICATION_CLASSES": [],
     "UNAUTHENTICATED_USER": None,
     "EXCEPTION_HANDLER": "trips.exceptions.api_exception_handler",
+    # Per IP address and per minute. Planning a trip is the costly call (docs/decisions.md).
+    "DEFAULT_THROTTLE_RATES": {
+        "trips": env("TRIPS_RATE_LIMIT", default="6/min"),
+        "places": env("PLACES_RATE_LIMIT", default="60/min"),
+    },
+    # Behind a hosting proxy, set this to the number of proxies so the real address is used.
+    "NUM_PROXIES": env.int("NUM_PROXIES", default=None),
 }
 
 LANGUAGE_CODE = "en-us"
