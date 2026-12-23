@@ -1,13 +1,17 @@
 import math
+import time
 
 import pytest
 
 from trips.services.geometry import (
+    cumulative_distances_m,
     haversine_m,
     offset_point,
+    point_at_distance,
     resample,
     route_length_m,
     shared_fraction,
+    simplify_line,
 )
 
 # One degree of longitude along a parallel, in metres, at a latitude.
@@ -134,3 +138,164 @@ def test_offset_point_follows_the_fraction_along_the_route():
 def test_offset_point_rejects_a_fraction_outside_the_route():
     with pytest.raises(ValueError):
         offset_point(east_line(40, -100, -99), 1.2, 1_000, "left")
+
+
+# Position along a route ------------------------------------------------------------------------
+
+
+def test_cumulative_distances_start_at_zero_and_end_at_the_given_total():
+    line = east_line(40, -100, -99)
+
+    cumulative = cumulative_distances_m(line, total_m=90_000)
+
+    assert len(cumulative) == len(line)
+    assert cumulative[0] == 0
+    assert cumulative[-1] == pytest.approx(90_000)
+    assert cumulative == sorted(cumulative)
+
+
+def test_cumulative_distances_are_scaled_to_the_providers_total():
+    line = east_line(40, -100, -99)
+    actual = route_length_m(line)
+
+    scaled = cumulative_distances_m(line, total_m=actual * 1.01)
+    plain = cumulative_distances_m(line, total_m=actual)
+
+    assert scaled[10] == pytest.approx(plain[10] * 1.01)
+
+
+def test_cumulative_distances_repeat_at_a_repeated_point():
+    line = [(40.0, -100.0), (40.0, -99.9), (40.0, -99.9), (40.0, -99.8)]
+
+    cumulative = cumulative_distances_m(line, total_m=1_000)
+
+    assert cumulative[1] == cumulative[2]
+
+
+def test_a_route_with_no_length_has_no_distances():
+    with pytest.raises(ValueError):
+        cumulative_distances_m([(40.0, -100.0), (40.0, -100.0)], total_m=0)
+
+
+def test_point_at_distance_follows_the_route_around_a_corner():
+    # 1 degree of latitude north, then 1 degree of longitude east: the first leg is about 111 km.
+    line = [(40.0, -100.0), (41.0, -100.0), (41.0, -99.0)]
+    cumulative = cumulative_distances_m(line, total_m=route_length_m(line))
+    leg_m = haversine_m(line[0], line[1])
+
+    quarter = point_at_distance(line, cumulative, leg_m / 2)
+    corner = point_at_distance(line, cumulative, leg_m)
+    later = point_at_distance(line, cumulative, cumulative[-1])
+
+    assert quarter == pytest.approx((40.5, -100.0), abs=1e-6)
+    assert corner == pytest.approx((41.0, -100.0), abs=1e-6)
+    assert later == line[-1]
+
+
+def test_point_at_distance_skips_repeated_points():
+    line = [(40.0, -100.0), (40.0, -99.9), (40.0, -99.9), (40.0, -99.8)]
+    cumulative = cumulative_distances_m(line, total_m=route_length_m(line))
+    half = cumulative[-1] / 2
+
+    assert point_at_distance(line, cumulative, half) == pytest.approx((40.0, -99.9), abs=1e-6)
+    just_after = point_at_distance(line, cumulative, half + 100)
+    assert just_after[1] > -99.9
+
+
+def test_point_at_distance_at_the_ends():
+    line = east_line(40, -100, -99)
+    cumulative = cumulative_distances_m(line, total_m=route_length_m(line))
+
+    assert point_at_distance(line, cumulative, 0) == line[0]
+    assert point_at_distance(line, cumulative, cumulative[-1]) == line[-1]
+
+
+@pytest.mark.parametrize("distance", [-1, 1_000_000])
+def test_point_at_distance_refuses_a_distance_off_the_route(distance):
+    line = east_line(40, -100, -99)
+    cumulative = cumulative_distances_m(line, total_m=route_length_m(line))
+
+    with pytest.raises(ValueError):
+        point_at_distance(line, cumulative, distance)
+
+
+# Simplifying a line for drawing ----------------------------------------------------------------
+
+
+def distance_to_polyline_m(point, polyline):
+    """Shortest distance in metres from a point to a polyline, on a flat local map."""
+    lat0 = point[0]
+    k = math.cos(math.radians(lat0))
+
+    def xy(p):
+        return ((p[1] - point[1]) * k * M_PER_DEG_LAT, (p[0] - point[0]) * M_PER_DEG_LAT)
+
+    best = math.inf
+    for a, b in zip(polyline, polyline[1:], strict=False):
+        (ax, ay), (bx, by) = xy(a), xy(b)
+        dx, dy = bx - ax, by - ay
+        length2 = dx * dx + dy * dy
+        t = 0 if length2 == 0 else max(0, min(1, -(ax * dx + ay * dy) / length2))
+        best = min(best, math.hypot(ax + t * dx, ay + t * dy))
+    return best
+
+
+def noisy(points, metres):
+    """Move each point a deterministic few metres, like the wobble of a road centre line."""
+    shift = metres / M_PER_DEG_LAT
+    return [(lat + shift * math.sin(i * 7.3), lon) for i, (lat, lon) in enumerate(points)]
+
+
+def test_a_line_with_few_enough_points_is_left_alone():
+    line = east_line(40, -100, -99, n=50)
+
+    assert simplify_line(line, max_points=2000) == line
+
+
+def test_a_straight_road_with_a_little_wobble_becomes_its_two_ends():
+    line = noisy(east_line(40, -100, -98, n=1000), metres=5)
+
+    simplified = simplify_line(line, max_points=10)
+
+    assert simplified == [line[0], line[-1]]
+
+
+def test_a_corner_is_kept():
+    north = [(40.0 + i * 0.001, -100.0) for i in range(500)]
+    east = [(north[-1][0], -100.0 + i * 0.001) for i in range(1, 500)]
+    line = north + east
+
+    simplified = simplify_line(line, max_points=10)
+
+    assert simplified == [line[0], north[-1], line[-1]]
+
+
+def test_both_ends_are_always_kept_and_the_limit_is_respected():
+    line = [(40 + 0.05 * math.sin(i / 30), -100 + i * 0.001) for i in range(5_000)]
+
+    simplified = simplify_line(line, max_points=100)
+
+    assert len(simplified) <= 100
+    assert simplified[0] == line[0]
+    assert simplified[-1] == line[-1]
+
+
+def test_the_simplified_line_stays_close_to_the_original():
+    # A wave 5 km tall, so about 100 points are needed to follow it closely.
+    line = [(40 + 0.045 * math.sin(i / 60), -100 + i * 0.001) for i in range(3_000)]
+
+    simplified = simplify_line(line, max_points=300)
+
+    assert len(simplified) <= 300
+    assert max(distance_to_polyline_m(p, simplified) for p in line) < 500
+
+
+def test_a_very_long_route_is_cut_down_quickly():
+    line = noisy([(40 + 0.5 * math.sin(i / 2_000), -120 + i * 0.0008) for i in range(57_000)], 20)
+
+    started = time.perf_counter()
+    simplified = simplify_line(line, max_points=2_000)
+    elapsed = time.perf_counter() - started
+
+    assert len(simplified) <= 2_000
+    assert elapsed < 5  # a quadratic version would take minutes

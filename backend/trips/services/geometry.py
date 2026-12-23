@@ -5,6 +5,7 @@ where its legs meet, so every function here tolerates repeated points.
 """
 
 import math
+from bisect import bisect_right
 from collections import defaultdict
 from collections.abc import Sequence
 from itertools import pairwise
@@ -132,6 +133,91 @@ def offset_point(
     if heading is None:
         raise ValueError("route has no length")
     return _destination(anchor, heading + (-90 if side == "left" else 90), distance_m)
+
+
+def cumulative_distances_m(points: Sequence[LatLon], total_m: float) -> list[float]:
+    """The distance along the route at each point, from 0 to `total_m`.
+
+    The line is measured point to point and then scaled so it ends at `total_m`, the length the
+    routing service reports. Its polyline and its total differ slightly, and the total is what its
+    travel times are measured against.
+    """
+    distances = [0.0]
+    for a, b in pairwise(points):
+        distances.append(distances[-1] + haversine_m(a, b))
+    if distances[-1] == 0 or total_m <= 0:
+        raise ValueError("the route has no length")
+    scale = total_m / distances[-1]
+    return [d * scale for d in distances]
+
+
+def point_at_distance(
+    points: Sequence[LatLon], cumulative_m: Sequence[float], distance_m: float
+) -> LatLon:
+    """The point `distance_m` along the route, from `cumulative_distances_m`.
+
+    A repeated point has the same distance as the one before it and is skipped over.
+    """
+    total = cumulative_m[-1]
+    if not 0 <= distance_m <= total + 1e-6:
+        raise ValueError(f"{distance_m} m is off the route, which is {total} m long")
+
+    i = bisect_right(cumulative_m, distance_m) - 1  # the last point at or before the distance
+    if i >= len(points) - 1:
+        return points[-1]
+    a, b = points[i], points[i + 1]
+    t = (distance_m - cumulative_m[i]) / (cumulative_m[i + 1] - cumulative_m[i])
+    return (a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t)
+
+
+def simplify_line(
+    points: Sequence[LatLon], max_points: int = 2_000, first_tolerance_m: float = 30
+) -> list[LatLon]:
+    """Drop points that barely change the shape, for drawing the route on a map.
+
+    Uses the Douglas-Peucker method: a point is kept only if it lies further than the tolerance from
+    the straight line between the points kept around it. The tolerance doubles until at most
+    `max_points` are left. The ends are always kept. Each round starts from the last one's result,
+    so the shape can drift from the original by up to about twice the final tolerance.
+    """
+    kept = list(points)
+    tolerance = first_tolerance_m
+    while len(kept) > max_points:
+        kept = _douglas_peucker(kept, tolerance)
+        tolerance *= 2
+    return kept
+
+
+def _douglas_peucker(points: Sequence[LatLon], tolerance_m: float) -> list[LatLon]:
+    # A flat local map is accurate enough for distances of a few hundred metres.
+    lat0 = points[0][0]
+    k = math.cos(math.radians(lat0)) * M_PER_DEG_LAT
+    xy = [((lon * k), (lat * M_PER_DEG_LAT)) for lat, lon in points]
+
+    keep = [False] * len(points)
+    keep[0] = keep[-1] = True
+    pending = [(0, len(points) - 1)]
+    while pending:
+        first, last = pending.pop()
+        if last - first < 2:
+            continue
+        ax, ay = xy[first]
+        dx, dy = xy[last][0] - ax, xy[last][1] - ay
+        length2 = dx * dx + dy * dy
+        farthest, farthest_i = -1.0, first
+        for i in range(first + 1, last):
+            px, py = xy[i][0] - ax, xy[i][1] - ay
+            if length2 == 0:
+                distance = math.hypot(px, py)
+            else:
+                t = max(0.0, min(1.0, (px * dx + py * dy) / length2))
+                distance = math.hypot(px - t * dx, py - t * dy)
+            if distance > farthest:
+                farthest, farthest_i = distance, i
+        if farthest > tolerance_m:
+            keep[farthest_i] = True
+            pending += [(first, farthest_i), (farthest_i, last)]
+    return [point for point, kept in zip(points, keep, strict=True) if kept]
 
 
 def _bearing_deg(a: LatLon, b: LatLon) -> float:
