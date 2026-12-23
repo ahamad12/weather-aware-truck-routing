@@ -1,0 +1,384 @@
+import { screen, waitFor, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import App from '@/App'
+import { ApiRequestError } from '@/services/api/apiClient'
+import { searchPlaces } from '@/services/places/placesService'
+import { getTrip, planTrip } from '@/services/trips/tripsService'
+import type { Place } from '@/types/places'
+import type { ErrorCode, Trip } from '@/types/trips'
+import { makeRoute, makeTrip } from '@/__tests__/fixtures/trips'
+import { renderWithClient } from '@/__tests__/testUtils'
+
+vi.mock('@/services/places/placesService')
+vi.mock('@/services/trips/tripsService')
+// The real map needs WebGL. This stand-in shows what the page tells it.
+vi.mock('@/components/map/RouteMap', () => ({
+  RouteMap: (props: {
+    trip?: Trip
+    selectedRouteId?: number
+    onSelectRoute: (id: number) => void
+  }) => (
+    <div
+      data-testid="map"
+      data-trip={props.trip?.id ?? ''}
+      data-selected={props.selectedRouteId ?? ''}
+    >
+      <button type="button" onClick={() => props.onSelectRoute(13)}>
+        map: pick route 13
+      </button>
+    </div>
+  ),
+}))
+
+const DENVER: Place = { name: 'Denver, Colorado', lat: 39.74, lon: -104.98 }
+const CHICAGO: Place = { name: 'Chicago, Illinois', lat: 41.88, lon: -87.63 }
+
+const down = (code: ErrorCode, status = 503, message = 'Down.', fields?: Record<string, string>) =>
+  new ApiRequestError(status, { code, message, fields })
+
+beforeEach(() => {
+  window.history.replaceState(null, '', '/')
+  vi.mocked(searchPlaces).mockReset()
+  vi.mocked(planTrip).mockReset()
+  vi.mocked(getTrip).mockReset()
+  vi.mocked(searchPlaces).mockImplementation((q) =>
+    Promise.resolve(q.startsWith('den') ? [DENVER] : [CHICAGO]),
+  )
+})
+
+async function pick(label: string, typed: string, name: string) {
+  await userEvent.type(screen.getByLabelText(label), typed)
+  await userEvent.click(await screen.findByRole('option', { name }))
+}
+
+async function fillIn() {
+  await pick('Origin', 'den', 'Denver, Colorado')
+  await pick('Destination', 'chi', 'Chicago, Illinois')
+  await userEvent.type(screen.getByLabelText('Load weight (lb)'), '35000')
+}
+
+const planRoutes = () => userEvent.click(screen.getByRole('button', { name: 'Plan routes' }))
+const map = () => screen.getByTestId('map')
+
+async function planned(trip = makeTrip()) {
+  vi.mocked(planTrip).mockResolvedValue(trip)
+  renderWithClient(<App />)
+  await fillIn()
+  await planRoutes()
+  await screen.findByRole('region', { name: 'Planned trip' })
+}
+
+describe('the start', () => {
+  it('shows the form and a map, and no results', () => {
+    renderWithClient(<App />)
+
+    expect(screen.getByLabelText('Origin')).toBeVisible()
+    expect(map()).toHaveAttribute('data-trip', '')
+    expect(screen.queryByTestId('trip-results')).not.toBeInTheDocument()
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+  })
+})
+
+describe('planning a trip', () => {
+  it('sends the filled-in trip', async () => {
+    await planned()
+
+    expect(planTrip).toHaveBeenCalledOnce()
+    expect(vi.mocked(planTrip).mock.calls[0]?.[0]).toMatchObject({
+      origin: DENVER,
+      destination: CHICAGO,
+      load_lb: 35000,
+      interval_miles: 25,
+    })
+  })
+
+  it('shows the results and tells the map about the trip', async () => {
+    const trip = makeTrip()
+    await planned(trip)
+
+    expect(screen.getByTestId('trip-results')).toBeInTheDocument()
+    expect(map()).toHaveAttribute('data-trip', trip.id)
+    expect(map()).toHaveAttribute('data-selected', '11')
+  })
+
+  it('folds the form to one line and puts the trip in the address', async () => {
+    const trip = makeTrip()
+    await planned(trip)
+
+    expect(screen.getByLabelText('Origin')).not.toBeVisible()
+    expect(screen.getByRole('region', { name: 'Planned trip' })).toHaveTextContent(
+      'Denver, Colorado',
+    )
+    expect(window.location.search).toBe(`?trip=${trip.id}`)
+  })
+
+  it('opens the form again with what was typed when Edit is pressed', async () => {
+    await planned()
+
+    await userEvent.click(screen.getByRole('button', { name: 'Edit' }))
+
+    expect(screen.getByLabelText('Origin')).toBeVisible()
+    expect(screen.getByLabelText('Origin')).toHaveValue('Denver, Colorado')
+    expect(screen.getByLabelText('Load weight (lb)')).toHaveValue(35000)
+    expect(screen.queryByRole('region', { name: 'Planned trip' })).not.toBeInTheDocument()
+  })
+
+  it('locks the form, shows progress and fades the old result while a new trip is planned', async () => {
+    await planned()
+    vi.mocked(planTrip).mockReturnValue(new Promise(() => {}))
+    await userEvent.click(screen.getByRole('button', { name: 'Edit' }))
+
+    await planRoutes()
+
+    expect(screen.getByRole('status')).toHaveTextContent(/Finding routes/)
+    expect(screen.getByLabelText('Load weight (lb)')).toBeDisabled()
+    expect(screen.getByTestId('trip-results')).toHaveClass('opacity-50')
+    expect(map()).toHaveAttribute('data-trip', makeTrip().id) // the old trip stays on the map
+  })
+
+  it('moves to the new trip when it arrives', async () => {
+    await planned()
+    const second = makeTrip({
+      id: '22222222-2222-4222-8222-222222222222',
+      recommended_route_id: 12,
+    })
+    vi.mocked(planTrip).mockResolvedValue(second)
+    await userEvent.click(screen.getByRole('button', { name: 'Edit' }))
+
+    await planRoutes()
+
+    await waitFor(() => expect(map()).toHaveAttribute('data-trip', second.id))
+    expect(map()).toHaveAttribute('data-selected', '12')
+    expect(window.location.search).toBe(`?trip=${second.id}`)
+    expect(screen.getByLabelText('Origin')).not.toBeVisible()
+  })
+})
+
+describe('choosing a route', () => {
+  it('follows a click on a card, on the map as well', async () => {
+    await planned()
+
+    await userEvent.click(screen.getByRole('button', { name: /^Route 2/ }))
+
+    expect(map()).toHaveAttribute('data-selected', '12')
+    expect(screen.getByRole('button', { name: /^Route 2/ })).toHaveAttribute('aria-pressed', 'true')
+  })
+
+  it('follows a click on the map, on the cards as well', async () => {
+    await planned()
+
+    await userEvent.click(screen.getByRole('button', { name: 'map: pick route 13' }))
+
+    expect(screen.getByRole('button', { name: /^Route 3/ })).toHaveAttribute('aria-pressed', 'true')
+    expect(map()).toHaveAttribute('data-selected', '13')
+  })
+
+  it('goes back to the recommended route for a different trip', async () => {
+    await planned()
+    await userEvent.click(screen.getByRole('button', { name: /^Route 3/ }))
+    vi.mocked(planTrip).mockResolvedValue(makeTrip({ id: '44444444-4444-4444-8444-444444444444' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Edit' }))
+
+    await planRoutes()
+
+    await waitFor(() => expect(map()).toHaveAttribute('data-selected', '11'))
+  })
+
+  it('starts on the best ranked route when none is recommended', async () => {
+    await planned(makeTrip({ recommended_route_id: null }))
+
+    expect(map()).toHaveAttribute('data-selected', '11')
+  })
+})
+
+describe('when no route is safe', () => {
+  it('shows "Do not drive" and still lists the routes', async () => {
+    await planned(
+      makeTrip({
+        recommended_route_id: null,
+        reason: 'Do not drive: every route crosses No Travel weather.',
+      }),
+    )
+
+    expect(screen.getByRole('alert')).toHaveTextContent('Do not drive')
+    expect(screen.getAllByRole('button', { name: /^Route \d/ })).toHaveLength(3)
+  })
+})
+
+describe('when fewer than three routes are found', () => {
+  it('shows the routes found and a note', async () => {
+    await planned(
+      makeTrip({
+        routes: [makeRoute({ id: 11, rank: 1 })],
+        notices: ['fewer_than_three_routes'],
+      }),
+    )
+
+    expect(screen.getAllByRole('button', { name: /^Route \d/ })).toHaveLength(1)
+    expect(screen.getByRole('note')).toHaveTextContent(/fewer than three/i)
+  })
+})
+
+describe('when something fails', () => {
+  async function failWith(error: ApiRequestError) {
+    vi.mocked(planTrip).mockRejectedValue(error)
+    renderWithClient(<App />)
+    await fillIn()
+    await planRoutes()
+    return screen.findByRole('alert')
+  }
+
+  it('names routing when routing is down, keeps the form, and retries the same trip', async () => {
+    const alert = await failWith(down('routing_unavailable'))
+
+    expect(alert).toHaveTextContent('Routing is not working right now')
+    expect(screen.getByLabelText('Origin')).toHaveValue('Denver, Colorado')
+    expect(screen.getByLabelText('Load weight (lb)')).toHaveValue(35000)
+
+    vi.mocked(planTrip).mockResolvedValue(makeTrip())
+    await userEvent.click(within(alert).getByRole('button', { name: 'Retry' }))
+
+    await screen.findByRole('region', { name: 'Planned trip' })
+    expect(planTrip).toHaveBeenCalledTimes(2)
+    expect(vi.mocked(planTrip).mock.calls[1]?.[0]).toEqual(vi.mocked(planTrip).mock.calls[0]?.[0])
+  })
+
+  it('names the weather forecast when it is down', async () => {
+    expect(await failWith(down('weather_unavailable'))).toHaveTextContent(
+      'The weather forecast is not working right now',
+    )
+  })
+
+  it('says when the server cannot be reached', async () => {
+    expect(await failWith(down('network_error', 0))).toHaveTextContent(
+      'The server could not be reached',
+    )
+  })
+
+  it('says to wait when there are too many requests', async () => {
+    expect(await failWith(down('too_many_requests', 429))).toHaveTextContent(/wait a minute/i)
+  })
+
+  it('says no route exists, and offers no Retry', async () => {
+    const alert = await failWith(down('no_route', 422))
+
+    expect(alert).toHaveTextContent('No truck route found')
+    expect(within(alert).queryByRole('button', { name: 'Retry' })).not.toBeInTheDocument()
+  })
+
+  it("says how far the forecast reaches, in the API's words", async () => {
+    const alert = await failWith(
+      down('beyond_forecast', 422, 'The weather forecast does not reach that far ahead.'),
+    )
+
+    expect(alert).toHaveTextContent('The forecast does not reach that far')
+    expect(alert).toHaveTextContent('does not reach that far ahead')
+  })
+
+  it('puts an input problem beside its field, without a second alert', async () => {
+    vi.mocked(planTrip).mockRejectedValue(
+      down('invalid_input', 400, 'Some input is missing or invalid.', {
+        departure_local: 'Pick a time that has not passed.',
+      }),
+    )
+    renderWithClient(<App />)
+    await fillIn()
+
+    await planRoutes()
+
+    expect(await screen.findByText('Pick a time that has not passed.')).toBeInTheDocument()
+    expect(screen.getByLabelText('Departure (origin local time)')).toBeInvalid()
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+  })
+
+  it('shows an input problem that belongs to no field as an alert', async () => {
+    const alert = await failWith(down('invalid_input', 400, 'The request could not be read.'))
+
+    expect(alert).toHaveTextContent('The request could not be read.')
+  })
+
+  it('keeps the old result on screen when a new plan fails', async () => {
+    await planned()
+    vi.mocked(planTrip).mockRejectedValue(down('weather_unavailable'))
+    await userEvent.click(screen.getByRole('button', { name: 'Edit' }))
+
+    await planRoutes()
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('weather forecast')
+    expect(screen.getByTestId('trip-results')).not.toHaveClass('opacity-50')
+    expect(screen.getByLabelText('Origin')).toBeVisible()
+  })
+
+  it('clears the alert when planning is tried again', async () => {
+    await failWith(down('routing_unavailable'))
+    vi.mocked(planTrip).mockReturnValue(new Promise(() => {}))
+
+    await planRoutes()
+
+    await waitFor(() => expect(screen.queryByRole('alert')).not.toBeInTheDocument())
+  })
+})
+
+describe('opening a trip from the address', () => {
+  const TRIP = makeTrip({ id: '55555555-5555-4555-8555-555555555555', load_lb: 22000 })
+
+  beforeEach(() => window.history.replaceState(null, '', `/?trip=${TRIP.id}`))
+
+  it('loads it and shows it, without planning again', async () => {
+    vi.mocked(getTrip).mockResolvedValue(TRIP)
+    renderWithClient(<App />)
+
+    expect(await screen.findByTestId('trip-results')).toBeInTheDocument()
+
+    expect(getTrip).toHaveBeenCalledWith(TRIP.id)
+    expect(planTrip).not.toHaveBeenCalled()
+    expect(map()).toHaveAttribute('data-trip', TRIP.id)
+    expect(screen.getByRole('region', { name: 'Planned trip' })).toBeInTheDocument()
+  })
+
+  it('shows that it is loading', () => {
+    vi.mocked(getTrip).mockReturnValue(new Promise(() => {}))
+    renderWithClient(<App />)
+
+    expect(screen.getByRole('status')).toHaveTextContent('Loading trip')
+    expect(screen.queryByTestId('trip-results')).not.toBeInTheDocument()
+  })
+
+  it("starts Edit from the trip's own values, in the origin's time zone", async () => {
+    vi.mocked(getTrip).mockResolvedValue(TRIP)
+    renderWithClient(<App />)
+    await screen.findByTestId('trip-results')
+
+    await userEvent.click(screen.getByRole('button', { name: 'Edit' }))
+
+    expect(screen.getByLabelText('Load weight (lb)')).toHaveValue(22000)
+    expect(screen.getByLabelText('Departure (origin local time)')).toHaveValue('2026-12-24T06:00')
+  })
+
+  it('says a trip was not found, and offers to plan a new one', async () => {
+    vi.mocked(getTrip).mockRejectedValue(down('not_found', 404))
+    renderWithClient(<App />)
+
+    const alert = await screen.findByRole('alert')
+    expect(alert).toHaveTextContent('That trip was not found')
+
+    await userEvent.click(screen.getByRole('button', { name: 'Plan a new trip' }))
+
+    expect(window.location.search).toBe('')
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+    expect(screen.getByLabelText('Origin')).toBeVisible()
+  })
+
+  it('names the failure and retries loading when the server is down', async () => {
+    vi.mocked(getTrip).mockRejectedValueOnce(down('network_error', 0))
+    renderWithClient(<App />)
+    const alert = await screen.findByRole('alert')
+    expect(alert).toHaveTextContent('The server could not be reached')
+
+    vi.mocked(getTrip).mockResolvedValue(TRIP)
+    await userEvent.click(within(alert).getByRole('button', { name: 'Retry' }))
+
+    expect(await screen.findByTestId('trip-results')).toBeInTheDocument()
+  })
+})

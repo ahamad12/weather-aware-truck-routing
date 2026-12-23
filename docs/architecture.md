@@ -42,17 +42,20 @@ layer turns those into the codes in `spec/openapi.yaml`.
 
 ## Frontend layers (`frontend/src`)
 
-| Folder                              | Holds                                         |
-| ----------------------------------- | --------------------------------------------- |
-| `components/<area>`                 | UI, grouped by area (`trips`, `map`)          |
-| `hooks`                             | every `use*` hook, exported from `index.ts`   |
-| `services/api`, `services/<domain>` | transport, and one service per backend domain |
-| `constants`                         | endpoints and values shared across files      |
-| `types/<domain>`                    | shared types                                  |
-| `providers`, `config`, `styles`     | app-wide context, environment, CSS            |
-| `__tests__`                         | tests, mirroring the source tree              |
+| Folder                              | Holds                                             |
+| ----------------------------------- | ------------------------------------------------- |
+| `components/<area>`                 | UI, grouped by area (`trips`, `map`)              |
+| `components/ui`                     | shadcn/ui parts, copied in (not linted by hand)   |
+| `lib`                               | pure logic with tests: formatting, risk, map data |
+| `hooks`                             | every `use*` hook, exported from `index.ts`       |
+| `services/api`, `services/<domain>` | transport, and one service per backend domain     |
+| `constants`                         | endpoints and values shared across files          |
+| `types/<domain>`                    | shared types                                      |
+| `providers`, `config`, `styles`     | app-wide context, environment, CSS                |
+| `__tests__`                         | tests, mirroring the source tree                  |
 
-Add `lib/` (domain logic) and `utils/` (generic helpers) when there is something to put in them.
+Add `utils/` (generic helpers) when there is something to put in it. Map code stays thin: what is
+drawn comes from pure functions in `lib/` (`mapData`, `routeSegments`), which carry the tests.
 
 ## API
 
