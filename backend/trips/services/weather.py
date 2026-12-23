@@ -13,6 +13,8 @@ from collections.abc import Callable, Collection, Sequence
 from datetime import UTC, datetime, timedelta
 from typing import NamedTuple
 
+from django.conf import settings
+
 from providers.types import HourlySeries, LatLon
 from providers.weather import fetch_hourly
 from safety.risk import Weather
@@ -119,10 +121,10 @@ def forecasts_for_cells(
     refresh: bool = False,
 ) -> dict[Cell, HourlySeries]:
     """A forecast for every cell covering `first_hour` to `last_hour`, from the saved copy where
-    it is fresh enough and from Open-Meteo, in one request, for the rest. `refresh` skips the
+    it is fresh enough and from Open-Meteo for the rest. `refresh` skips the
     saved copy.
 
-    Used by the checkpoints now and by the heatmap later.
+    Used by the checkpoints and the heatmap.
     """
     wanted = set(cells)
     found: dict[Cell, HourlySeries] = {}
@@ -136,18 +138,22 @@ def forecasts_for_cells(
                 found[cell] = _series_from_row(row)
 
     missing = sorted(wanted - found.keys())
-    if missing:
-        fetched = fetch(missing, first_hour, last_hour)
+    # One batch at a time, each saved as it arrives: a long trip can reach Open-Meteo's limit part
+    # way through, and a retry then only asks for what is still missing.
+    size = settings.OPEN_METEO_BATCH_SIZE
+    for i in range(0, len(missing), size):
+        batch = missing[i : i + size]
+        fetched = fetch(batch, first_hour, last_hour)
         ForecastPoint.objects.bulk_create(
             [
                 _row_from_series(cell, series, now)
-                for cell, series in zip(missing, fetched, strict=True)
+                for cell, series in zip(batch, fetched, strict=True)
             ],
             update_conflicts=True,
             unique_fields=["cell_lat", "cell_lon"],
             update_fields=["start_hour", "fetched_at", "hourly"],
         )
-        found |= dict(zip(missing, fetched, strict=True))
+        found |= dict(zip(batch, fetched, strict=True))
     return found
 
 

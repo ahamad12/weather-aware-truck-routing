@@ -281,6 +281,23 @@ def test_every_cell_goes_in_one_request_covering_the_hours_of_every_eta():
     assert chicago.gust_mph == 48  # the hour stamped 18:00
 
 
+def test_batches_fetched_before_a_refusal_are_kept_so_a_retry_asks_for_less(settings):
+    settings.OPEN_METEO_BATCH_SIZE = 1
+    fetch = FakeForecast()
+    samples = [(*DENVER, NOON), (*CHICAGO, NOON)]
+
+    def refuse_the_second(points, start, end):
+        if fetch.calls:
+            raise ProviderUnavailable("weather")
+        return fetch(points, start, end)
+
+    with pytest.raises(ProviderUnavailable):
+        weather_at(samples, now=NOW, fetch=refuse_the_second)
+    weather_at(samples, now=NOW, fetch=fetch)
+
+    assert [points for points, _, _ in fetch.calls] == [[DENVER_CELL], [CHICAGO_CELL]]
+
+
 def test_a_second_trip_over_the_same_cells_and_hours_uses_the_saved_forecast():
     fetch = FakeForecast()
     samples = [(*DENVER, NOON), (*CHICAGO, NOON + timedelta(hours=3))]

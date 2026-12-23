@@ -140,14 +140,15 @@ def test_the_cell_size_is_reported():
 # Fetching -------------------------------------------------------------------------------------
 
 
-def test_the_whole_48_hours_for_every_cell_come_from_one_forecast_request():
+def test_the_whole_48_hours_are_asked_for_once_for_each_cell_in_batches(settings):
     heatmap, forecast = build()
 
-    assert len(forecast.calls) == 1
-    points, start, end = forecast.calls[0]
-    assert start == DEPARTURE
-    assert end == DEPARTURE + 48 * HOUR
-    assert len(points) <= len(heatmap.cells)
+    asked = [point for points, _, _ in forecast.calls for point in points]
+    assert len(asked) == len(set(asked)) <= len(heatmap.cells)
+    assert all(len(points) <= settings.OPEN_METEO_BATCH_SIZE for points, _, _ in forecast.calls)
+    assert {(start, end) for _, start, end in forecast.calls} == {
+        (DEPARTURE, DEPARTURE + 48 * HOUR)
+    }
 
 
 def test_a_second_heatmap_uses_the_saved_forecasts_and_asks_for_nothing():
