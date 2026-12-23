@@ -1,0 +1,55 @@
+import { levelSetBy, warningsFor } from '@/lib/checkpoint'
+import { formatEta, riskName } from '@/lib/format'
+import { RISK_STYLE } from '@/lib/risk'
+import { cn } from '@/lib/utils'
+import type { Checkpoint, RiskLevelName } from '@/types/trips'
+
+function LevelTag({ level }: { level: RiskLevelName }) {
+  return (
+    <span className="inline-flex items-center gap-1.5 font-medium">
+      <span aria-hidden className={cn('size-2.5 rounded-full', RISK_STYLE[level].bar)} />
+      {riskName(level)}
+    </span>
+  )
+}
+
+/** What the forecast says at one checkpoint, and what it does to the risk level. */
+export function CheckpointPopup({ checkpoint }: { checkpoint: Checkpoint }) {
+  const setBy = levelSetBy(checkpoint)
+  const warnings = warningsFor(checkpoint)
+
+  return (
+    <div className="grid min-w-52 gap-1.5 text-sm text-slate-900">
+      <h3 className="text-base font-semibold">Mile {Math.round(checkpoint.mile)}</h3>
+      <p>{formatEta(checkpoint.eta, checkpoint.time_zone)}</p>
+      <p className="flex flex-wrap items-center gap-x-2">
+        <LevelTag level={checkpoint.level} />
+        <span className="text-slate-600">
+          {setBy.length === 0 ? 'All weather is Low' : `Set by ${setBy.join(' and ')}`}
+        </span>
+      </p>
+      <ul aria-label="Weather" className="grid gap-0.5">
+        <li className="flex justify-between gap-3">
+          <span>Wind {Math.round(checkpoint.wind_mph)} mph</span>
+          <LevelTag level={checkpoint.wind_level} />
+        </li>
+        <li>Gusts {Math.round(checkpoint.gust_mph)} mph</li>
+        <li className="flex justify-between gap-3">
+          <span>Rain {checkpoint.rain_in_per_hr.toFixed(2)} in/hr</span>
+          <LevelTag level={checkpoint.rain_level} />
+        </li>
+        <li className="flex justify-between gap-3">
+          <span>Snow {checkpoint.snow_in_per_hr.toFixed(2)} in/hr</span>
+          <LevelTag level={checkpoint.snow_level} />
+        </li>
+      </ul>
+      {warnings.length > 0 && (
+        <ul aria-label="Warnings" className="grid gap-1 rounded-md bg-amber-50 p-2 text-amber-900">
+          {warnings.map((warning) => (
+            <li key={warning}>{warning}</li>
+          ))}
+        </ul>
+      )}
+    </div>
+  )
+}
