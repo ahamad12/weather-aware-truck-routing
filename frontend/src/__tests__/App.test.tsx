@@ -1,12 +1,13 @@
-import { screen, waitFor, within } from '@testing-library/react'
+import { fireEvent, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import App from '@/App'
 import { ApiRequestError } from '@/services/api/apiClient'
 import { searchPlaces } from '@/services/places/placesService'
-import { getTrip, planTrip } from '@/services/trips/tripsService'
+import { getHeatmap, getTrip, planTrip } from '@/services/trips/tripsService'
 import type { Place } from '@/types/places'
 import type { ErrorCode, Trip } from '@/types/trips'
+import { makeHeatmap } from '@/__tests__/fixtures/heatmap'
 import { makeRoute, makeTrip } from '@/__tests__/fixtures/trips'
 import { renderWithClient } from '@/__tests__/testUtils'
 
@@ -18,11 +19,15 @@ vi.mock('@/components/map/RouteMap', () => ({
     trip?: Trip
     selectedRouteId?: number
     onSelectRoute: (id: number) => void
+    heatmap?: { start_at: string }
+    heatmapMode?: string
   }) => (
     <div
       data-testid="map"
       data-trip={props.trip?.id ?? ''}
       data-selected={props.selectedRouteId ?? ''}
+      data-heatmap={props.heatmap?.start_at ?? ''}
+      data-mode={props.heatmapMode}
     >
       <button type="button" onClick={() => props.onSelectRoute(13)}>
         map: pick route 13
@@ -42,6 +47,8 @@ beforeEach(() => {
   vi.mocked(searchPlaces).mockReset()
   vi.mocked(planTrip).mockReset()
   vi.mocked(getTrip).mockReset()
+  vi.mocked(getHeatmap).mockReset()
+  vi.mocked(getHeatmap).mockResolvedValue(makeHeatmap())
   vi.mocked(searchPlaces).mockImplementation((q) =>
     Promise.resolve(q.startsWith('den') ? [DENVER] : [CHICAGO]),
   )
@@ -390,5 +397,64 @@ describe('opening a trip from the address', () => {
     await userEvent.click(within(alert).getByRole('button', { name: 'Retry' }))
 
     expect(await screen.findByTestId('trip-results')).toBeInTheDocument()
+  })
+})
+
+describe('the weather map', () => {
+  const slider = () => screen.getByRole('slider', { name: 'Hours after departure' })
+
+  it('is not there before a trip is planned, and asks for nothing', () => {
+    renderWithClient(<App />)
+
+    expect(screen.queryByRole('slider')).not.toBeInTheDocument()
+    expect(getHeatmap).not.toHaveBeenCalled()
+  })
+
+  it('loads for the trip after the routes, with the slider disabled meanwhile', async () => {
+    vi.mocked(getHeatmap).mockReturnValue(new Promise(() => {}))
+    await planned()
+
+    expect(getHeatmap).toHaveBeenCalledExactlyOnceWith(makeTrip().id)
+    expect(slider()).toBeDisabled()
+    expect(screen.getByRole('button', { name: /^Route 2/ })).toBeEnabled()
+  })
+
+  it('goes on the map, and moving the slider asks for nothing more', async () => {
+    await planned()
+    await waitFor(() => expect(slider()).toBeEnabled())
+
+    fireEvent.change(slider(), { target: { value: '30' } })
+    await userEvent.click(screen.getByRole('button', { name: 'Wind' }))
+
+    expect(map()).toHaveAttribute('data-heatmap', makeHeatmap().start_at)
+    expect(map()).toHaveAttribute('data-mode', 'wind')
+    expect(getHeatmap).toHaveBeenCalledTimes(1)
+  })
+
+  it('goes back to departure for a different trip', async () => {
+    await planned()
+    await waitFor(() => expect(slider()).toBeEnabled())
+    fireEvent.change(slider(), { target: { value: '30' } })
+    vi.mocked(planTrip).mockResolvedValue(makeTrip({ id: '66666666-6666-4666-8666-666666666666' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Edit' }))
+
+    await planRoutes()
+
+    await waitFor(() => expect(getHeatmap).toHaveBeenCalledTimes(2))
+    await waitFor(() => expect(slider()).toHaveValue('0'))
+  })
+
+  it('failing leaves the routes and the recommendation, and can be tried again', async () => {
+    vi.mocked(getHeatmap).mockRejectedValueOnce(down('weather_unavailable'))
+    await planned()
+
+    const alert = await screen.findByRole('alert')
+    expect(alert).toHaveTextContent('The weather map is unavailable')
+    expect(screen.getByRole('region', { name: 'Recommendation' })).toBeInTheDocument()
+    expect(screen.getAllByRole('button', { name: /^Route \d/ })).toHaveLength(3)
+
+    await userEvent.click(within(alert).getByRole('button', { name: 'Retry' }))
+
+    await waitFor(() => expect(slider()).toBeEnabled())
   })
 })

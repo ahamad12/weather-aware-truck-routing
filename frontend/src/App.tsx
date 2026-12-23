@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { HeatmapBar } from '@/components/map/HeatmapBar'
 import { RouteMap } from '@/components/map/RouteMap'
 import { PlanError } from '@/components/trips/PlanError'
 import { TripForm } from '@/components/trips/TripForm'
@@ -6,10 +7,13 @@ import { TripResults } from '@/components/trips/TripResults'
 import { TripSummaryBar } from '@/components/trips/TripSummaryBar'
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
+import { useHeatmap } from '@/hooks/useHeatmap'
 import { usePlanTrip } from '@/hooks/usePlanTrip'
 import { useTrip } from '@/hooks/useTrip'
 import { useTripId } from '@/hooks/useTripId'
+import { createTimeStore } from '@/lib/timeStore'
 import { errorsFromApi, valuesFromTrip } from '@/lib/tripForm'
+import type { HeatmapMode } from '@/types/heatmap'
 import type { Trip } from '@/types/trips'
 
 /** The recommended route, or the best ranked one when none is recommended. */
@@ -25,6 +29,12 @@ export default function App() {
   const [editing, setEditing] = useState(false)
   // The driver's pick, forgotten when a different trip arrives.
   const [pick, setPick] = useState<{ tripId: string; routeId: number } | null>(null)
+
+  const heatmap = useHeatmap(trip?.id)
+  const [heatmapMode, setHeatmapMode] = useState<HeatmapMode>('risk')
+  // A new slider time for each trip, so another trip starts at its own departure.
+  const [clock, setClock] = useState(() => ({ tripId: trip?.id, time: createTimeStore() }))
+  if (clock.tripId !== trip?.id) setClock({ tripId: trip?.id, time: createTimeStore() })
 
   const plan = usePlanTrip((planned) => {
     setEditing(false)
@@ -93,12 +103,30 @@ export default function App() {
         )}
       </aside>
       {/* On phones the map sits above the form. */}
-      <div className="order-first h-[50dvh] md:order-none md:h-full md:min-h-0">
-        <RouteMap
-          trip={trip}
-          selectedRouteId={selectedRouteId}
-          onSelectRoute={(routeId) => trip && setPick({ tripId: trip.id, routeId })}
-        />
+      <div className="order-first flex flex-col md:order-none md:h-full md:min-h-0">
+        <div className="h-[50dvh] md:h-auto md:min-h-0 md:flex-1">
+          <RouteMap
+            trip={trip}
+            selectedRouteId={selectedRouteId}
+            onSelectRoute={(routeId) => trip && setPick({ tripId: trip.id, routeId })}
+            heatmap={heatmap.data}
+            heatmapMode={heatmapMode}
+            heatmapTime={clock.time}
+          />
+        </div>
+        {trip && (
+          // A new bar for each trip, so playing stops when the trip changes.
+          <HeatmapBar
+            key={trip.id}
+            heatmap={heatmap.data}
+            error={heatmap.error}
+            onRetry={() => void heatmap.refetch()}
+            timeZone={trip.origin_time_zone}
+            mode={heatmapMode}
+            onModeChange={setHeatmapMode}
+            time={clock.time}
+          />
+        )}
       </div>
     </main>
   )

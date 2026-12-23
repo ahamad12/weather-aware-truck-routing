@@ -3,6 +3,13 @@ import { vi } from 'vitest'
 type Handler = (event: unknown) => void
 type Listener = { type: string; layer?: string; handler: Handler }
 
+type FakeSource = {
+  spec: unknown
+  setData: ReturnType<typeof vi.fn<(data: unknown) => void>>
+  play: ReturnType<typeof vi.fn<() => void>>
+  pause: ReturnType<typeof vi.fn<() => void>>
+}
+
 /** A stand-in for MapLibre that records what the app asks of it and lets a test fire events. */
 export class FakeMap {
   static instances: FakeMap[] = []
@@ -14,16 +21,14 @@ export class FakeMap {
 
   options: Record<string, unknown>
   listeners: Listener[] = []
-  sources = new Map<
-    string,
-    { spec: unknown; setData: ReturnType<typeof vi.fn<(data: unknown) => void>> }
-  >()
+  sources = new Map<string, FakeSource>()
   layers: { spec: { id: string }; beforeId?: string }[] = []
   fitBounds = vi.fn<(bounds: unknown, options: unknown) => void>()
   remove = vi.fn<() => void>()
   addControl = vi.fn<(control: unknown, position: string) => void>()
   rendered: unknown[] = []
   canvas = { style: { cursor: '' } }
+  triggerRepaint = vi.fn<() => void>()
 
   constructor(options: Record<string, unknown>) {
     this.options = options
@@ -39,7 +44,18 @@ export class FakeMap {
     return this
   }
   addSource(id: string, spec: unknown) {
-    this.sources.set(id, { spec, setData: vi.fn<(data: unknown) => void>() })
+    this.sources.set(id, {
+      spec,
+      setData: vi.fn<(data: unknown) => void>(),
+      play: vi.fn<() => void>(),
+      pause: vi.fn<() => void>(),
+    })
+  }
+  removeSource(id: string) {
+    this.sources.delete(id)
+  }
+  removeLayer(id: string) {
+    this.layers = this.layers.filter((layer) => layer.spec.id !== id)
   }
   getSource(id: string) {
     return this.sources.get(id)

@@ -11,6 +11,7 @@ import 'maplibre-gl/dist/maplibre-gl.css'
 import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { CheckpointPopup } from '@/components/map/CheckpointPopup'
+import { addHeatmapLayer, type HeatmapLayer } from '@/components/map/heatmapLayer'
 import {
   BASEMAP_STYLE_URL,
   DEFAULT_ZOOM,
@@ -28,6 +29,8 @@ import {
   selectedRouteSegments,
   tripBounds,
 } from '@/lib/mapData'
+import type { TimeStore } from '@/lib/timeStore'
+import type { Heatmap, HeatmapMode } from '@/types/heatmap'
 import type { Checkpoint, Trip } from '@/types/trips'
 
 setWorkerUrl(workerUrl)
@@ -36,6 +39,10 @@ type Props = {
   trip?: Trip
   selectedRouteId?: number
   onSelectRoute: (routeId: number) => void
+  heatmap?: Heatmap
+  heatmapMode?: HeatmapMode
+  /** The slider's time. The map follows it without React rendering again. */
+  heatmapTime?: TimeStore
 }
 
 type SourceData = Parameters<GeoJSONSource['setData']>[0]
@@ -127,7 +134,14 @@ function setData(map: MapLibreMap, id: string, data: SourceData) {
   void map.getSource<GeoJSONSource>(id)?.setData(data)
 }
 
-export function RouteMap({ trip, selectedRouteId, onSelectRoute }: Props) {
+export function RouteMap({
+  trip,
+  selectedRouteId,
+  onSelectRoute,
+  heatmap,
+  heatmapMode = 'risk',
+  heatmapTime,
+}: Props) {
   const containerRef = useRef<HTMLDivElement>(null)
   const mapRef = useRef<MapLibreMap | null>(null)
   const [ready, setReady] = useState(false)
@@ -135,6 +149,7 @@ export function RouteMap({ trip, selectedRouteId, onSelectRoute }: Props) {
   const popupRef = useRef<Popup | null>(null)
   const fittedTripId = useRef<string | null>(null)
   const markersRef = useRef<Marker[]>([])
+  const heatmapRef = useRef<HeatmapLayer | null>(null)
 
   // The map handlers outlive a render, so they read the newest values from here.
   const latest = useRef({ trip, selectedRouteId, onSelectRoute })
@@ -242,6 +257,24 @@ export function RouteMap({ trip, selectedRouteId, onSelectRoute }: Props) {
       map.fitBounds(tripBounds(current), { padding: FIT_PADDING, maxZoom: FIT_MAX_ZOOM })
     }
   }, [ready, tripId])
+
+  useEffect(() => {
+    const map = mapRef.current
+    if (!map || !ready || !heatmap) return
+    heatmapRef.current = addHeatmapLayer(map, heatmap)
+    return () => {
+      // When the whole map is going away, it takes its layers with it.
+      if (mapRef.current === map) heatmapRef.current?.remove()
+      heatmapRef.current = null
+    }
+  }, [ready, heatmap])
+
+  useEffect(() => {
+    if (!ready || !heatmap) return
+    const paint = () => heatmapRef.current?.paint(heatmapMode, heatmapTime?.get() ?? 0)
+    paint()
+    return heatmapTime?.subscribe(paint)
+  }, [ready, heatmap, heatmapMode, heatmapTime])
 
   return (
     <>
