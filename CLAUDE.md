@@ -5,8 +5,9 @@ React + Django take-home assessment. Priority: correctness and clarity over extr
 ## Read first
 
 - `spec/README.md`: requirements, data model, API contract and screen.
-- `docs/decisions.md`: choices, and what the owner has not confirmed yet (ask before building on it).
-- `docs/plan.md`: tasks in order. Where it differs from the code, `docs/decisions.md` wins.
+- `docs/decisions.md`: choices and the reasons for them.
+- `docs/notes/open-questions.md` (local, not in Git): what the owner has not confirmed yet. Ask
+  before building on it.
 
 ## Commands (repo root)
 

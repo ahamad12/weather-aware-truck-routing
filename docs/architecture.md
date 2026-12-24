@@ -1,6 +1,6 @@
 # Architecture
 
-The backend and the React app are both built. Requirements, data model, API and screen are specified in
+How the code is organised. Requirements, data model, API and screen are specified in
 [spec/](../spec/README.md).
 
 ## Backend request flow
@@ -47,15 +47,17 @@ layer turns those into the codes in `spec/openapi.yaml`.
 | `components/<area>`                 | UI, grouped by area (`trips`, `map`)              |
 | `components/ui`                     | shadcn/ui parts, copied in (not linted by hand)   |
 | `lib`                               | pure logic with tests: formatting, risk, map data |
-| `hooks`                             | every `use*` hook, exported from `index.ts`       |
+| `hooks`                             | every `use*` hook, imported from its own file     |
 | `services/api`, `services/<domain>` | transport, and one service per backend domain     |
 | `constants`                         | endpoints and values shared across files          |
 | `types/<domain>`                    | shared types                                      |
 | `providers`, `config`, `styles`     | app-wide context, environment, CSS                |
 | `__tests__`                         | tests, mirroring the source tree                  |
 
-Add `utils/` (generic helpers) when there is something to put in it. Map code stays thin: what is
-drawn comes from pure functions in `lib/` (`mapData`, `routeSegments`), which carry the tests.
+Map code stays thin: what is
+drawn comes from pure functions in `lib/` (`mapData`, `routeSegments`), which carry the tests. In
+`components/map`, `createMap` builds the base map, `routeLayers` and `heatmapLayer` draw on it,
+`mapEvents` turns clicks into routes and checkpoints, and `RouteMap` ties them to React.
 
 ## API
 

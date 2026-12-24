@@ -1,4 +1,4 @@
-# TomTom routing test (task 2 of the plan)
+# TomTom routing tests
 
 Run on December 23, 2026: one request per trip, truck mode, 70,000 lb gross (35,000 lb load plus
 35,000 lb truck), 22 x 2.6 x 4.11 m, `maxAlternatives=5`, traffic off. "Distinct" applies R8:
@@ -26,12 +26,12 @@ fastest. Shared road is measured approximately, to within a few hundred metres.
   simplify geometry early, the screen needs a clear progress message, and asking for fewer
   alternatives is worth measuring.
 
-## Route selection on the 7 trips (task 5)
+## Route selection on the 7 trips
 
 Run on December 23, 2026 with `python manage.py try_routes`, which calls `find_routes` against live TomTom
 (same truck and 70,000 lb as above). The time limit loosens 25%, 40%, 60% on TomTom's own routes first;
 side-waypoint routes are requested only if that leaves fewer than 3. "Most shared road" is the highest
-share between any two kept routes, in either direction, within 150 m (the limit is 80%).
+share between any two kept routes, in either direction, within 150 m (the limit was 80% at the time).
 
 | Trip                     | Routes | Generated | Extra time vs fastest | Most shared road | Requests | Time |
 | ------------------------ | ------ | --------- | --------------------- | ---------------- | -------- | ---- |
@@ -48,9 +48,9 @@ share between any two kept routes, in either direction, within 150 m (the limit 
 - 5 of 7 trips need a single TomTom request. The other two need 3, so generation costs 2 extra requests
   and about 6 to 9 seconds at most here.
 - Kansas City to St. Louis only gets 3 routes by loosening to 60% (the second is 33% longer, the third 52%).
-  Short trips have few real alternatives, which matches the earlier research.
+  Short trips have few real alternatives, which is why the time limit loosens.
 
-## Whole trips, live (task 8)
+## Whole trips, live
 
 Run on December 23, 2026 with `python manage.py try_trip`, which plans a trip through every step
 with live TomTom and Open-Meteo (35,000 lb load, 25 mile checkpoints, leaving 06:00 local the next
