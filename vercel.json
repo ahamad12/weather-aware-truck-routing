@@ -5,6 +5,7 @@
     "frontend": { "root": "frontend/" },
     "backend": {
       "root": "backend/",
+      "entrypoint": "config.wsgi:application",
       "buildCommand": "python manage.py migrate --noinput"
     }
   },
