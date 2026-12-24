@@ -13,9 +13,14 @@ DEBUG = env.bool("DJANGO_DEBUG", default=False)
 SECRET_KEY = env("DJANGO_SECRET_KEY", default="dev-only-insecure-key" if DEBUG else "")
 
 ALLOWED_HOSTS = env.list("DJANGO_ALLOWED_HOSTS", default=["localhost", "127.0.0.1"])
-# Render names the service's own address here.
-if render_host := env("RENDER_EXTERNAL_HOSTNAME", default=""):
-    ALLOWED_HOSTS.append(render_host)
+# Render and Vercel name the deployment's own addresses here.
+HOST_VARIABLES = (
+    "RENDER_EXTERNAL_HOSTNAME",
+    "VERCEL_URL",
+    "VERCEL_BRANCH_URL",
+    "VERCEL_PROJECT_PRODUCTION_URL",
+)
+ALLOWED_HOSTS += [host for name in HOST_VARIABLES if (host := env(name, default=""))]
 CORS_ALLOWED_ORIGINS = env.list("CORS_ALLOWED_ORIGINS", default=[])
 
 INSTALLED_APPS = [

@@ -125,6 +125,19 @@ by `TRIPS_RATE_LIMIT`, `PLACES_RATE_LIMIT` and `HEATMAP_RATE_LIMIT` in `backend/
 process, so several workers allow a little more. Planning a long trip can take about a minute, so
 run gunicorn with `--timeout 120`.
 
+## Deploy (Vercel and Neon, free)
+
+`vercel.json` describes two services on one address: the built React app, and Django under `/api`.
+The database is PostgreSQL at Neon.
+
+1. At neon.com create a project in AWS US West (Oregon) and copy its connection string.
+2. At vercel.com import this repository and keep the root directory.
+3. Add `DATABASE_URL` (the Neon string), `TOMTOM_API_KEY` and `DJANGO_SECRET_KEY` (a long random
+   value), then deploy. Each build runs the database migrations.
+
+Request limits are counted in each function instance's memory, so they are looser here than on one
+server.
+
 ## Deploy (Render and Neon, both free)
 
 `Dockerfile` builds the React app and runs it with Django as one service; `render.yaml` describes

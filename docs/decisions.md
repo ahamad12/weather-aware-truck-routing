@@ -20,8 +20,9 @@ The brief wins over everything. `spec/` says what to build; this file records ch
 
 ## Open
 
-- **Hosting:** Render and Neon, both free (the owner's choice). Open-Meteo limits calls per IP
-  address and free hosts share addresses, so test it from Render first.
+- **Hosting:** Vercel Hobby and Neon, both free and in Oregon (the owner's choice). Not deployed
+  yet, and Vercel Services is in beta. Open-Meteo limits calls per IP address and free hosts share
+  addresses, so test it from Vercel first.
 - **TomTom terms:** check caching, and showing its routes on a non-TomTom map.
 
 ## Not yet confirmed
