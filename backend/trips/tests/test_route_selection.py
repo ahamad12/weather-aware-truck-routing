@@ -258,6 +258,70 @@ def test_generated_routes_that_are_far_too_slow_are_not_used():
     assert result.fewer_than_three is True
 
 
+# The last resort: more shared road, when there are still too few routes ----------------------
+
+
+def leaving_the_road_at(share: float, travel_s: float) -> ProviderRoute:
+    """The same road as `lane(0, ...)` for about `share` of the way, then a bend 5 km north."""
+    leaves = -100.0 + 2 * share
+    return route_through(
+        (40.0, -100.0),
+        (40.0, leaves),
+        (40.045, (leaves - 98.0) / 2),
+        (40.0, -98.0),
+        travel_s=travel_s,
+    )
+
+
+def refuse_every_waypoint(via):
+    raise NoRouteFound
+
+
+@pytest.mark.parametrize(
+    ("shares", "kept"),
+    [
+        ((0.86,), [100, 101]),  # allowed at 90%
+        ((0.92,), [100, 101]),  # allowed at 95%
+        ((0.97,), [100]),  # beyond every limit
+        ((0.92, 0.86), [100, 101, 102]),  # one joins at 90%, the other at 95%
+    ],
+)
+def test_more_shared_road_is_allowed_as_a_last_resort(shares, kept):
+    similar = [leaving_the_road_at(share, 101 + i) for i, share in enumerate(shares)]
+    router = FakeRouter([lane(0, 100), *similar], fail_via=refuse_every_waypoint)
+
+    result = find_routes(ORIGIN, DESTINATION, 70_000, fetch=router)
+
+    assert times(result.routes) == kept
+    assert result.fewer_than_three is (len(kept) < 3)
+
+
+def test_generated_routes_are_preferred_to_ones_that_share_more_road():
+    similar = leaving_the_road_at(0.86, lane(0, None).travel_s + 1)
+    router = FakeRouter([lane(0, None), similar])
+
+    result = find_routes(ORIGIN, DESTINATION, 70_000, fetch=router)
+
+    assert [c.source for c in result.routes] == ["provider", "generated", "generated"]
+
+
+def test_a_route_that_shares_more_road_never_replaces_a_distinct_one():
+    """Two faster look-alikes would fill all three places if the choice started over at 90%."""
+    south = route_through(
+        (40.0, -100.0), (40.0, -98.28), (39.955, -98.14), (40.0, -98.0), travel_s=102
+    )
+    distinct = lane(20, 150)
+    router = FakeRouter(
+        [lane(0, 100), leaving_the_road_at(0.86, 101), south, distinct],
+        fail_via=refuse_every_waypoint,
+    )
+
+    result = find_routes(ORIGIN, DESTINATION, 70_000, fetch=router)
+
+    assert times(result.routes) == [100, 101, 150]
+    assert result.fewer_than_three is False
+
+
 @pytest.mark.parametrize("error", [NoRouteFound(), ProviderUnavailable("routing")])
 def test_a_failure_of_the_main_request_is_not_hidden(error):
     def failing(*args, **kwargs):

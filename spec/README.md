@@ -9,7 +9,7 @@ What we are building and how to tell it is right. When code and spec disagree, f
 | [openapi.yaml](openapi.yaml)       | The API between React and Django              |
 | [screen.md](screen.md)             | Screen layout, states, colours and map layers |
 
-The risk and ranking rules are already code: `backend/safety/`. Requirements R12 to R25 describe them.
+The risk and ranking rules live in `backend/safety/`. Requirements R12 to R25 describe them.
 
 ## Technology
 
@@ -22,13 +22,13 @@ The risk and ranking rules are already code: `backend/safety/`. Requirements R12
 | Server data | TanStack Query                        | Handles loading, errors and caching for the few API calls           |
 | Styling     | Tailwind CSS                          |                                                                     |
 | Map         | MapLibre GL JS with OpenFreeMap tiles | Free, no key                                                        |
-| Tests       | pytest, Vitest, one Playwright path   |                                                                     |
+| Tests       | pytest, Vitest                        |                                                                     |
 
 ## Layout
 
     backend/
       config/      Django settings and URLs
-      safety/      Risk and ranking rules, no Django imports (built)
+      safety/      Risk and ranking rules, no Django imports
       trips/       Models, API and the steps that plan a trip
       providers/   One adapter each for routing, places and weather
     frontend/

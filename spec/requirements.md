@@ -1,6 +1,6 @@
 # Requirements
 
-"Brief" marks a rule from the assessment. "Default" marks our own choice where the brief is silent; these can still change.
+"Brief" marks a rule from the assessment. "Default" marks our own choice where the brief is silent.
 
 ## Trip input
 
@@ -15,11 +15,11 @@
 
 ## Routes
 
-| #   | Requirement                                                                                                                                                                                                                                                                                                                                              | From                              |
-| --- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------- |
-| R7  | Each trip has 3 routes from a routing service, using truck size and weight                                                                                                                                                                                                                                                                               | Brief; truck profile is a default |
-| R8  | A route is kept if it shares at most 80% of its road with every other kept route and takes at most 25% longer than the fastest. If fewer than 3 qualify, that time limit loosens to 40%, then 60%, on the routing service's own routes. Only if there are still fewer than 3 does the app generate more through side waypoints, judged by the same tests | Default                           |
-| R9  | A generated route is labelled. If 3 still can't be found, the app shows what it has and says so                                                                                                                                                                                                                                                          | Default                           |
+| #   | Requirement                                                                                                                                                                                                                                                                                                                                                                                                                                                              | From                              |
+| --- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | --------------------------------- |
+| R7  | Each trip has 3 routes from a routing service, using truck size and weight                                                                                                                                                                                                                                                                                                                                                                                               | Brief; truck profile is a default |
+| R8  | A route is kept if it shares at most 80% of its road with every other kept route and takes at most 25% longer than the fastest. If fewer than 3 qualify, that time limit loosens to 40%, then 60%, on the routing service's own routes. Only if there are still fewer than 3 does the app generate more through side waypoints, judged by the same tests. If that is still not enough, routes sharing up to 90%, then 95%, of their road are added to those already kept | Default                           |
+| R9  | A generated route is labelled. If 3 still can't be found, the app shows what it has and says so                                                                                                                                                                                                                                                                                                                                                                          | Default                           |
 
 ## Checkpoints and weather
 
@@ -76,4 +76,4 @@
 
 ## Not included
 
-Driver rest breaks, rerouting on the way, user accounts, live traffic, and routes outside the lower 48 states. The best-time-to-leave strip and the forecast stability check wait for a decision, and start only after R1 to R34 work.
+Driver rest breaks, rerouting on the way, user accounts, live traffic, and routes outside the lower 48 states.

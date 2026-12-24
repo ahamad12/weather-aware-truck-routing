@@ -2,7 +2,8 @@
 
 The order, from requirement R8: take the routing service's own routes first, loosening the time
 limit from 25% to 40% to 60% longer than the fastest. Only if that still leaves fewer than three
-do we generate routes through side waypoints, and the same tests apply to them.
+do we generate routes through side waypoints, and the same tests apply to them. If there are still
+fewer than three, routes that share more of their road are added, up to 90% and then 95%.
 """
 
 import logging
@@ -24,6 +25,8 @@ MAX_ROUTES = 3
 TIME_LIMITS = (0.25, 0.40, 0.60)
 # A route may share at most this much of its road with each route already kept.
 MAX_SHARED_ROAD = 0.80
+# The last resort, tried in turn when there are still too few routes after generating some.
+LAST_RESORT_SHARED_ROAD = (0.90, 0.95)
 
 # A side waypoint is this far from the fastest route, as a share of the straight-line trip.
 SIDE_OFFSET_SHARE = 0.15
@@ -58,6 +61,11 @@ def find_routes(
         candidates += _generate(fetch, origin, destination, gross_lb, kept[0], fractions, offset_m)
         kept = select_distinct(candidates)
 
+    for max_shared_road in LAST_RESORT_SHARED_ROAD:
+        if len(kept) >= MAX_ROUTES:
+            break
+        kept = select_distinct(candidates, max_shared_road=max_shared_road, already_kept=kept)
+
     return RouteSet(routes=tuple(kept), fewer_than_three=len(kept) < MAX_ROUTES)
 
 
@@ -66,12 +74,16 @@ def select_distinct(
     time_limits: Sequence[float] = TIME_LIMITS,
     max_routes: int = MAX_ROUTES,
     max_shared_road: float = MAX_SHARED_ROAD,
+    already_kept: Sequence[CandidateRoute] = (),
 ) -> list[CandidateRoute]:
     """Pick up to `max_routes` routes that differ enough, fastest first.
 
     The fastest route is always kept. The others are taken in order of time if they are within the
     time limit and share at most `max_shared_road` of their road with every route kept so far, in
     either direction. The next time limit is tried only when there are still too few routes.
+
+    Routes in `already_kept`, chosen by an earlier call on the same candidates, always stay, so a
+    looser overlap limit only adds routes and never replaces a more distinct one.
     """
     by_time = sorted(candidates, key=lambda c: c.route.travel_s)
     if not by_time:
@@ -88,20 +100,22 @@ def select_distinct(
     def overlaps(i: int, j: int) -> bool:
         return max(share(i, j), share(j, i)) > max_shared_road
 
-    kept: list[int] = [0]
+    # The fastest route, plus any chosen earlier.
+    fixed = [i for i, c in enumerate(by_time) if i == 0 or any(c is k for k in already_kept)]
+    kept = fixed
     for limit in time_limits:
-        kept = [0]
+        kept = list(fixed)
         longest_allowed = by_time[0].route.travel_s * (1 + limit)
         for i in range(1, len(by_time)):
             if len(kept) == max_routes:
                 break
             if by_time[i].route.travel_s > longest_allowed:
                 break  # sorted by time, so every later route is slower still
-            if not any(overlaps(i, j) for j in kept):
+            if i not in kept and not any(overlaps(i, j) for j in kept):
                 kept.append(i)
         if len(kept) == max_routes:
             break
-    return [by_time[i] for i in kept]
+    return [by_time[i] for i in sorted(kept)]
 
 
 def _generate(
