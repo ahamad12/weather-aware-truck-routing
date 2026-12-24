@@ -100,7 +100,7 @@ def _parse_route(route: dict) -> ProviderRoute:
 def _is_no_route(response: httpx.Response) -> bool:
     try:
         error = response.json()["detailedError"]
-    except (ValueError, KeyError, TypeError):
+        text = f"{error.get('code', '')} {error.get('message', '')}".upper()
+    except (ValueError, KeyError, TypeError, AttributeError):
         return False
-    text = f"{error.get('code', '')} {error.get('message', '')}".upper()
     return "NO_ROUTE" in text or "MAP_MATCH" in text

@@ -44,7 +44,13 @@ def local_to_utc(departure_local: str, time_zone: str) -> datetime:
 
     zone = ZoneInfo(time_zone)
     local = naive.replace(tzinfo=zone, fold=0)
-    utc = local.astimezone(UTC)
+    try:
+        utc = local.astimezone(UTC)
+    except OverflowError:  # the last hours of the year 9999
+        raise InvalidInput(
+            "That departure date is too far away.",
+            {"departure_local": "Pick a date within the forecast."},
+        ) from None
     # A skipped time comes back as a different clock reading, so the round trip gives it away.
     if utc.astimezone(zone).replace(tzinfo=None) != naive:
         raise InvalidInput(

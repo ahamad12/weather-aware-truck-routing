@@ -113,6 +113,12 @@ def test_tomtom_no_route_error_means_no_route():
         fetch_truck_routes(KANSAS_CITY, ST_LOUIS, 70_000, client=client_returning(400, body))
 
 
+@pytest.mark.parametrize("body", [{"detailedError": "oops"}, {"detailedError": None}, [], "oops"])
+def test_a_refusal_in_an_unknown_shape_means_unavailable(body):
+    with pytest.raises(ProviderUnavailable):
+        fetch_truck_routes(KANSAS_CITY, ST_LOUIS, 70_000, client=client_returning(400, body))
+
+
 @pytest.mark.parametrize("status", [403, 429, 500, 503])
 def test_refusals_and_outages_mean_unavailable(status):
     with pytest.raises(ProviderUnavailable) as raised:

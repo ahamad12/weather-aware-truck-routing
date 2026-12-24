@@ -84,6 +84,13 @@ def test_a_skipped_time_in_arizona_does_not_exist_because_arizona_never_changes(
     )
 
 
+def test_a_date_too_far_away_to_convert_is_refused():
+    with pytest.raises(InvalidInput) as raised:
+        local_to_utc("9999-12-31T23:59", "America/Denver")
+
+    assert "departure_local" in raised.value.fields
+
+
 @pytest.mark.parametrize("bad", ["2026-12-24", "2026-12-24 06:00", "2026-13-01T06:00", "tomorrow"])
 def test_text_that_is_not_a_local_date_and_time_is_refused(bad):
     with pytest.raises(InvalidInput) as raised:

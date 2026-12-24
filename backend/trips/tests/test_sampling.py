@@ -5,6 +5,7 @@ from pathlib import Path
 import httpx
 import pytest
 
+from providers.errors import ProviderUnavailable
 from providers.routing import fetch_truck_routes
 from providers.types import ProviderRoute
 from safety.ranking import ScoredCheckpoint, summarise_route
@@ -119,11 +120,20 @@ def test_a_progress_mark_at_the_very_start_or_end_that_disagrees_with_the_totals
     assert checkpoints[-1].eta == DEPARTURE + timedelta(seconds=7_200)
 
 
-def test_progress_marks_that_go_backwards_in_time_are_refused():
-    route = east_route(100, marks=[(0, 0), (50, 4_000), (70, 3_000), (100, 7_200)])
+@pytest.mark.parametrize(
+    "marks",
+    [
+        [(0, 0), (50, 4_000), (70, 3_000), (100, 7_200)],  # backwards in time
+        [(0, 0), (50, 9_000), (100, 7_200)],  # past the route's own travel time
+    ],
+)
+def test_progress_marks_that_contradict_each_other_are_the_routing_services_fault(marks):
+    route = east_route(100, marks=marks)
 
-    with pytest.raises(ValueError):
+    with pytest.raises(ProviderUnavailable) as raised:
         place_checkpoints(route, 25, DEPARTURE)
+
+    assert raised.value.service == "routing"
 
 
 def test_a_route_with_no_progress_marks_runs_at_a_steady_speed():

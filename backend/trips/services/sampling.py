@@ -1,12 +1,16 @@
 """Place checkpoints every 10/25/50 miles and compute each one's ETA (R10)."""
 
+import logging
 from bisect import bisect_right
 from datetime import datetime, timedelta
 
+from providers.errors import ProviderUnavailable
 from providers.types import ProviderRoute
 
 from ..domain import PlannedCheckpoint
 from .geometry import cumulative_distances_m, point_at_distance
+
+logger = logging.getLogger(__name__)
 
 METRES_PER_MILE = 1609.344
 # A checkpoint this close to the destination is not worth a place of its own.
@@ -22,6 +26,8 @@ def place_checkpoints(
     time there, taken from its progress marks. So the first ETA is the departure and the last is the
     departure plus the route's travel time, and the miles always run from 0 to the route length with
     no two alike, which is what the risk summary needs.
+
+    Raises `ProviderUnavailable` if the routing service's progress marks contradict each other.
     """
     if interval_miles <= 0:
         raise ValueError("interval_miles must be positive")
@@ -60,11 +66,11 @@ class _TravelClock:
                 continue
             last_distance, last_seconds = anchors[-1]
             if mark.travel_s < last_seconds:
-                raise ValueError("progress marks go backwards in time")
+                raise _bad_marks("go backwards in time")
             if mark.distance_m > last_distance:
                 anchors.append((mark.distance_m, mark.travel_s))
         if route.travel_s < anchors[-1][1]:
-            raise ValueError("progress marks run past the route's travel time")
+            raise _bad_marks("run past the route's travel time")
         anchors.append((route.distance_m, route.travel_s))
         self._distances = [d for d, _ in anchors]
         self._seconds = [s for _, s in anchors]
@@ -74,3 +80,9 @@ class _TravelClock:
         d0, d1 = self._distances[i], self._distances[i + 1]
         s0, s1 = self._seconds[i], self._seconds[i + 1]
         return s0 + (s1 - s0) * (distance_m - d0) / (d1 - d0)
+
+
+def _bad_marks(problem: str) -> ProviderUnavailable:
+    """The routing service sent times no ETA can be read from. That is its fault, not a bug here."""
+    logger.warning("The route's progress marks %s", problem)
+    return ProviderUnavailable("routing")
