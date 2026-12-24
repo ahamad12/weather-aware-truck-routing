@@ -1,5 +1,5 @@
 import { Pause, Play } from 'lucide-react'
-import { useMemo, useSyncExternalStore, type CSSProperties } from 'react'
+import { memo, useMemo, useSyncExternalStore, type CSSProperties } from 'react'
 import { SegmentedControl } from '@/components/app/SegmentedControl'
 import { Button } from '@/components/ui/button'
 import { usePlayback } from '@/hooks/usePlayback'
@@ -66,13 +66,101 @@ function Legend({ mode }: { mode: HeatmapMode }) {
   )
 }
 
-/** The slider for hours 0 to 48, play, and which weather the map shows. */
+/** The slider's hour. Renders again only when the hour changes, not on every frame of playback. */
+const useHour = (time: TimeStore) =>
+  useSyncExternalStore(time.subscribe, () => Math.round(time.get()))
+
+type HourProps = { heatmap?: Heatmap; time: TimeStore }
+
+/** The date and time the slider stands for. */
+function HourLabel({ heatmap, time, timeZone }: HourProps & { timeZone: string }) {
+  const hour = useHour(time)
+  return (
+    <p className="tabular-nums">
+      {heatmap
+        ? `${formatEta(hourAt(heatmap.start_at, hour), timeZone)} · +${hour} h`
+        : 'Loading the weather map…'}
+    </p>
+  )
+}
+
+function HourSlider({
+  heatmap,
+  time,
+  timeZone,
+  onTake,
+}: HourProps & { timeZone: string; onTake: () => void }) {
+  const hour = useHour(time)
+  const when = heatmap ? formatEta(hourAt(heatmap.start_at, hour), timeZone) : ''
+  const fill: CSSProperties & Record<'--fill', string> = {
+    '--fill': `${(hour / LAST_HOUR) * 100}%`,
+  }
+  return (
+    <input
+      type="range"
+      min={0}
+      max={LAST_HOUR}
+      step={1}
+      value={hour}
+      disabled={!heatmap}
+      aria-label="Hours after departure"
+      aria-valuetext={`${when}, ${hour} hours after departure`}
+      onChange={(event) => {
+        onTake()
+        time.set(Number(event.target.value))
+      }}
+      className="time-slider min-w-0 flex-1"
+      style={fill}
+    />
+  )
+}
+
+/** The worst risk anywhere on the map at every hour, to see when to look. */
+const RiskStrip = memo(function RiskStrip({ heatmap }: { heatmap: Heatmap }) {
+  const strip = useMemo(() => heatmap.risk.map((_, at) => worstLevelAt(heatmap, at)), [heatmap])
+  return (
+    <div
+      aria-hidden
+      title="Worst risk on the map, hour by hour"
+      className="mx-2 mb-1 flex h-1.5 gap-px overflow-hidden rounded-full"
+    >
+      {strip.map((level, at) => (
+        <span
+          // The hour is what tells one slice from another.
+          // oxlint-disable-next-line react/no-array-index-key
+          key={at}
+          className={cn('flex-1', level ? RISK_STYLE[level].bar : 'bg-secondary')}
+        />
+      ))}
+    </div>
+  )
+})
+
+/** The worst level at the slider's hour, and whether any forecast is missing. */
+function HourNotes({ heatmap, time, mode }: HourProps & { mode: HeatmapMode }) {
+  const hour = useHour(time)
+  const worst = heatmap && mode === 'risk' ? worstLevelAt(heatmap, hour) : null
+  const values = heatmap?.risk[hour] ?? []
+  const nothing = heatmap !== undefined && values.every((value) => value === null)
+  const gaps = !nothing && values.includes(null)
+  return (
+    // Its line is kept when empty, so the bar does not change height over the map.
+    <p className="flex min-h-5 flex-wrap gap-x-3 text-muted-foreground">
+      {worst !== null && <span>Worst on the map: {riskName(worst)}</span>}
+      {gaps && <span>Clear cells have no forecast.</span>}
+      {nothing && <span>There is no forecast for this hour.</span>}
+    </p>
+  )
+}
+
+/**
+ * The slider for hours 0 to 48, play, and which weather the map shows.
+ *
+ * As the time moves only the three parts that show the hour render again, and the map repaints by
+ * itself. The buttons, strip and legend stay as they are, which keeps dragging smooth.
+ */
 export function HeatmapBar({ heatmap, error, onRetry, timeZone, mode, onModeChange, time }: Props) {
-  // Only this bar renders again as the time moves. The map repaints by itself.
-  // And only when the hour changes, not on every frame of playback.
-  const hour = useSyncExternalStore(time.subscribe, () => Math.round(time.get()))
   const { playing, play, pause } = usePlayback(time)
-  const strip = useMemo(() => heatmap?.risk.map((_, at) => worstLevelAt(heatmap, at)), [heatmap])
 
   if (!heatmap && error) {
     // Routes and the recommendation do not depend on this, so they stay (R34).
@@ -86,23 +174,11 @@ export function HeatmapBar({ heatmap, error, onRetry, timeZone, mode, onModeChan
     )
   }
 
-  const when = heatmap ? formatEta(hourAt(heatmap.start_at, hour), timeZone) : ''
-  const worst = heatmap && mode === 'risk' ? worstLevelAt(heatmap, hour) : null
-  const values = heatmap?.risk[hour] ?? []
-  const nothing = heatmap !== undefined && values.every((value) => value === null)
-  const gaps = !nothing && values.includes(null)
-
-  const fill: CSSProperties & Record<'--fill', string> = {
-    '--fill': `${(hour / LAST_HOUR) * 100}%`,
-  }
-
   return (
     <section aria-label="Weather map" className="@container grid gap-2 bg-card p-3 text-sm">
       <div className="flex flex-wrap items-baseline justify-between gap-x-3">
         <h2 className="font-bold">Weather after departure</h2>
-        <p className="tabular-nums">
-          {heatmap ? `${when} · +${hour} h` : 'Loading the weather map…'}
-        </p>
+        <HourLabel heatmap={heatmap} time={time} timeZone={timeZone} />
       </div>
       <div className="flex items-start gap-3">
         <Button
@@ -116,39 +192,8 @@ export function HeatmapBar({ heatmap, error, onRetry, timeZone, mode, onModeChan
           {playing ? <Pause aria-hidden /> : <Play aria-hidden />}
         </Button>
         <div className="grid min-w-0 flex-1">
-          <input
-            type="range"
-            min={0}
-            max={LAST_HOUR}
-            step={1}
-            value={hour}
-            disabled={!heatmap}
-            aria-label="Hours after departure"
-            aria-valuetext={`${when}, ${hour} hours after departure`}
-            onChange={(event) => {
-              pause()
-              time.set(Number(event.target.value))
-            }}
-            className="time-slider min-w-0 flex-1"
-            style={fill}
-          />
-          {/* The worst risk anywhere on the map at every hour, to see when to look. */}
-          {strip && (
-            <div
-              aria-hidden
-              title="Worst risk on the map, hour by hour"
-              className="mx-2 mb-1 flex h-1.5 gap-px overflow-hidden rounded-full"
-            >
-              {strip.map((level, at) => (
-                <span
-                  // The hour is what tells one slice from another.
-                  // oxlint-disable-next-line react/no-array-index-key
-                  key={at}
-                  className={cn('flex-1', level ? RISK_STYLE[level].bar : 'bg-secondary')}
-                />
-              ))}
-            </div>
-          )}
+          <HourSlider heatmap={heatmap} time={time} timeZone={timeZone} onTake={pause} />
+          {heatmap && <RiskStrip heatmap={heatmap} />}
           <div aria-hidden className="flex justify-between text-xs text-muted-foreground">
             <span>Departure</span>
             <span>+24 h</span>
@@ -170,12 +215,7 @@ export function HeatmapBar({ heatmap, error, onRetry, timeZone, mode, onModeChan
           <Legend mode={mode} />
         </div>
       </div>
-      {/* Its line is kept when empty, so the bar does not change height over the map. */}
-      <p className="flex min-h-5 flex-wrap gap-x-3 text-muted-foreground">
-        {worst !== null && <span>Worst on the map: {riskName(worst)}</span>}
-        {gaps && <span>Clear cells have no forecast.</span>}
-        {nothing && <span>There is no forecast for this hour.</span>}
-      </p>
+      <HourNotes heatmap={heatmap} time={time} mode={mode} />
       <p className="text-xs text-muted-foreground">
         Thick line: the selected route. Thin lines: other routes, click to select. Dots:
         checkpoints, click for the forecast. Point at a square for its weather.

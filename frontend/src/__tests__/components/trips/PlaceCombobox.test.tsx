@@ -1,8 +1,9 @@
-import { screen, waitFor } from '@testing-library/react'
+import { render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { useState } from 'react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { PlaceCombobox } from '@/components/trips/PlaceCombobox'
+import { AppProviders } from '@/providers/AppProviders'
 import { ApiRequestError } from '@/services/api/apiClient'
 import { searchPlaces } from '@/services/places/placesService'
 import type { Place } from '@/types/places'
@@ -124,6 +125,22 @@ describe('PlaceCombobox', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Retry' }))
 
     expect(await screen.findByRole('option', { name: 'Denver, Colorado' })).toBeInTheDocument()
+  })
+
+  it('says so at once, with the settings the app runs with, instead of retrying unseen', async () => {
+    vi.mocked(searchPlaces).mockRejectedValue(
+      new ApiRequestError(429, { code: 'too_many_requests', message: 'Too many requests.' }),
+    )
+    render(
+      <AppProviders>
+        <Harness />
+      </AppProviders>,
+    )
+
+    await userEvent.type(screen.getByLabelText('Origin'), 'den')
+
+    expect(await screen.findByText(/place search is not working/i)).toBeInTheDocument()
+    expect(searchPlaces).toHaveBeenCalledOnce()
   })
 
   it('shows a problem beside the box and marks it invalid', () => {

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { levelSetBy, warningsFor } from '@/lib/checkpoint'
+import { levelSetBy, warningsFor, windWarning } from '@/lib/checkpoint'
 import { makeCheckpoint } from '@/__tests__/fixtures/trips'
 
 describe('levelSetBy', () => {
@@ -72,5 +72,21 @@ describe('warningsFor', () => {
     expect(warnings).toHaveLength(2)
     expect(warnings[0]).toMatch(/gusts/i)
     expect(warnings[1]).toMatch(/light load/i)
+  })
+})
+
+describe('windWarning', () => {
+  it('counts the checkpoints with a warning and names the worst gust', () => {
+    const checkpoints = [
+      makeCheckpoint({ gust_warning: true, gust_mph: 70.4 }),
+      makeCheckpoint({ light_load_warning: true, gust_mph: 40 }),
+      makeCheckpoint({ gust_mph: 90 }),
+    ]
+
+    expect(windWarning(checkpoints)).toBe('Wind warning at 2 checkpoints: gusts up to 70 mph.')
+  })
+
+  it('says nothing when there is nothing to warn about', () => {
+    expect(windWarning([makeCheckpoint()])).toBeNull()
   })
 })

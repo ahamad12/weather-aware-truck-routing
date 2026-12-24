@@ -38,9 +38,14 @@ export function addHeatmapLayer(map: MapLibreMap, heatmap: Heatmap): HeatmapLaye
     LAYERS.hit,
   )
 
+  let shown: Uint8ClampedArray | undefined
   return {
     paint: (mode, time) => {
-      paintRaster(raster, cellColors(heatmap, mode, time), image.data)
+      const colors = cellColors(heatmap, mode, time)
+      // The weather often holds for hours. The same picture again would redraw the map for nothing.
+      if (shown?.every((byte, i) => byte === colors[i])) return
+      shown = colors
+      paintRaster(raster, colors, image.data)
       context.putImageData(image, 0, 0)
       // A canvas source that does not animate uploads the canvas once on play then pause.
       const source = map.getSource<CanvasSource>(HEATMAP_ID)

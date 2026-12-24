@@ -26,8 +26,8 @@ function dangerSentence(severe: number, noTravel: number): string {
   if (severe > 0 && noTravel > 0) {
     return `${miles(severe)} of Severe weather and ${miles(noTravel)} of No Travel weather.`
   }
-  if (severe > 0) return `${miles(severe)} of Severe weather. No No Travel weather.`
-  if (noTravel > 0) return `${miles(noTravel)} of No Travel weather. No Severe weather.`
+  if (severe > 0) return `${miles(severe)} of Severe weather, none at No Travel level.`
+  if (noTravel > 0) return `${miles(noTravel)} of No Travel weather, none at Severe level.`
   return 'No Severe or No Travel weather.'
 }
 

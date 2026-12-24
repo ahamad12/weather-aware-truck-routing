@@ -20,10 +20,3 @@ export const RISK_STYLE: Record<RiskLevelName, { label: string; bar: string; hex
   severe: { label: 'Severe', bar: 'bg-risk-severe', hex: '#E5384F' },
   no_travel: { label: 'No Travel', bar: 'bg-risk-no-travel', hex: '#B57BE8' },
 }
-
-export function worstLevel(levels: readonly RiskLevelName[]): RiskLevelName {
-  return levels.reduce<RiskLevelName>(
-    (worst, level) => (RISK_LEVELS.indexOf(level) > RISK_LEVELS.indexOf(worst) ? level : worst),
-    'low',
-  )
-}

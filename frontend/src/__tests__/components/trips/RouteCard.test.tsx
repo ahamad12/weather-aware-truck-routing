@@ -104,8 +104,8 @@ describe('RouteCard', () => {
 
   it.each([
     [{ severe: 30, no_travel: 12 }, '30 mi of Severe weather and 12 mi of No Travel weather.'],
-    [{ severe: 30, no_travel: 0 }, '30 mi of Severe weather. No No Travel weather.'],
-    [{ severe: 0, no_travel: 12 }, '12 mi of No Travel weather. No Severe weather.'],
+    [{ severe: 30, no_travel: 0 }, '30 mi of Severe weather, none at No Travel level.'],
+    [{ severe: 0, no_travel: 12 }, '12 mi of No Travel weather, none at Severe level.'],
     [{ severe: 0, no_travel: 0 }, 'No Severe or No Travel weather.'],
   ])('says in words where it is Severe or No Travel: %j', (levels, sentence) => {
     show({

@@ -158,15 +158,10 @@ export function cellColors(heatmap: Heatmap, mode: HeatmapMode, time: number): U
 
 /** Writes the cell colours into the picture's pixels. */
 export function paintRaster(raster: Raster, colors: Uint8ClampedArray, pixels: Uint8ClampedArray) {
-  for (let i = 0; i < raster.cellAt.length; i++) {
-    const cell = raster.cellAt[i] ?? -1
-    const to = i * 4
-    const from = cell * 4
-    pixels[to] = cell < 0 ? 0 : (colors[from] ?? 0)
-    pixels[to + 1] = cell < 0 ? 0 : (colors[from + 1] ?? 0)
-    pixels[to + 2] = cell < 0 ? 0 : (colors[from + 2] ?? 0)
-    pixels[to + 3] = cell < 0 ? 0 : (colors[from + 3] ?? 0)
-  }
+  // The four bytes of a pixel are copied as one number, which is quicker than one at a time.
+  const from = new Uint32Array(colors.buffer, colors.byteOffset, colors.length / 4)
+  const to = new Uint32Array(pixels.buffer, pixels.byteOffset, pixels.length / 4)
+  for (let i = 0; i < to.length; i++) to[i] = from[raster.cellAt[i] ?? -1] ?? 0
 }
 
 /** The worst risk level anywhere on the map at an hour, or null if nothing is known. */

@@ -17,17 +17,29 @@ export const formatMiles = (miles: number) => `${MILES.format(miles)} mi`
 
 export const riskName = (level: RiskLevelName) => RISK_STYLE[level].label
 
+// Making a formatter is slow and using one is quick, and the slider needs one for every step.
+const etaFormats = new Map<string, Intl.DateTimeFormat>()
+
+function etaFormat(timeZone: string): Intl.DateTimeFormat {
+  let format = etaFormats.get(timeZone)
+  if (!format) {
+    format = new Intl.DateTimeFormat('en-US', {
+      weekday: 'short',
+      month: 'short',
+      day: 'numeric',
+      hour: 'numeric',
+      minute: '2-digit',
+      timeZone,
+      timeZoneName: 'short',
+    })
+    etaFormats.set(timeZone, format)
+  }
+  return format
+}
+
 /** A UTC moment in the checkpoint's own time zone, with the zone's abbreviation (R27). */
 export function formatEta(isoUtc: string, timeZone: string): string {
-  return new Intl.DateTimeFormat('en-US', {
-    weekday: 'short',
-    month: 'short',
-    day: 'numeric',
-    hour: 'numeric',
-    minute: '2-digit',
-    timeZone,
-    timeZoneName: 'short',
-  })
+  return etaFormat(timeZone)
     .format(new Date(isoUtc))
     .replace(/[\u202f\u00a0]/g, ' ')
 }

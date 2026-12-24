@@ -1,5 +1,13 @@
 import { describe, expect, it } from 'vitest'
-import { formatDuration, formatEta, formatMiles, riskName } from '@/lib/format'
+import {
+  formatDuration,
+  formatEta,
+  formatMiles,
+  formatRain,
+  formatSnow,
+  formatWind,
+  riskName,
+} from '@/lib/format'
 
 describe('formatDuration', () => {
   it.each([
@@ -70,5 +78,24 @@ describe('formatEta', () => {
 
   it('uses plain spaces, not the narrow no-break space newer ICU puts before AM', () => {
     expect(formatEta(ETA, 'America/Denver')).not.toMatch(/\u202f|\u00a0/)
+  })
+})
+
+describe('shown weather values', () => {
+  it('never reach a band the level did not', () => {
+    expect([formatWind(24.7), formatRain(0.098), formatSnow(0.499)]).toEqual([
+      '24 mph',
+      '0.09 in/hr',
+      '0.49 in/hr',
+    ])
+  })
+
+  it('keeps exact band edges, and says "over" just above the No Travel limit', () => {
+    expect([formatRain(0.25), formatRain(1), formatRain(1.004), formatSnow(3.004)]).toEqual([
+      '0.25 in/hr',
+      '1.00 in/hr',
+      'over 1.00 in/hr',
+      'over 3.00 in/hr',
+    ])
   })
 })

@@ -48,3 +48,18 @@ export function fitPadding(covered: Insets, map: Box): Insets {
   )
   return { top, right, bottom, left }
 }
+
+/** How much of the map the panels cover right now. */
+export function coveredBy(container: HTMLElement, panels: Panels | undefined) {
+  if (!panels) return NO_INSETS
+  return mapInsets(
+    container.getBoundingClientRect(),
+    panels.side.current?.getBoundingClientRect(),
+    panels.bottom.current?.getBoundingClientRect(),
+  )
+}
+
+/** The padding that fits something into the part of the map that can be seen. */
+export function visiblePadding(container: HTMLElement, panels: Panels | undefined) {
+  return fitPadding(coveredBy(container, panels), container.getBoundingClientRect())
+}

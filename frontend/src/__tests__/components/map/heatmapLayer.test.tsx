@@ -99,6 +99,20 @@ describe('the heatmap on the map', () => {
     expect(map.fitBounds).toHaveBeenCalledTimes(1)
   })
 
+  it('does not redraw the map while the weather stays the same', () => {
+    const heatmap = makeHeatmap({ risk: hourly([1, 1, 1], { 6: [1, 1, 3] }) })
+    const { map, time } = mount({ heatmap })
+    const painted = canvas.painted.length
+    const uploads = source(map)?.play.mock.calls.length
+
+    act(() => time.set(3))
+    expect(canvas.painted).toHaveLength(painted)
+    expect(source(map)?.play.mock.calls).toHaveLength(uploads ?? -1)
+
+    act(() => time.set(6))
+    expect(canvas.painted).toHaveLength(painted + 1)
+  })
+
   it('repaints when a different kind of weather is chosen', () => {
     const { map, update } = mount()
     const before = topLeft()

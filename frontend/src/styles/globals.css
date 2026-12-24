@@ -124,12 +124,8 @@
 .time-slider::-webkit-slider-runnable-track {
   height: 0.375rem;
   border-radius: 999px;
-  /* Two flat colours with a hard edge: the filled part of the track. taste-skill-ignore */
-  background: linear-gradient(
-    to right,
-    var(--primary) var(--fill),
-    var(--secondary) var(--fill)
-  ); /* taste-skill-ignore */
+  /* Two flat colours with a hard edge: the filled part of the track. */
+  background: linear-gradient(to right, var(--primary) var(--fill), var(--secondary) var(--fill));
 }
 .time-slider::-webkit-slider-thumb {
   appearance: none;

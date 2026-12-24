@@ -66,6 +66,19 @@ describe('RouteMap setup', () => {
     ])
   })
 
+  it('folds the credits away once loaded, so on a phone they do not cover the route', () => {
+    const { map, load } = mount()
+    // MapLibre adds these to its container on a narrow screen.
+    const credits = document.createElement('details')
+    credits.className = 'maplibregl-ctrl-attrib maplibregl-compact maplibregl-compact-show'
+    if (map.options.container instanceof HTMLElement) map.options.container.append(credits)
+
+    load()
+
+    expect(credits).toHaveClass('maplibregl-compact')
+    expect(credits).not.toHaveClass('maplibregl-compact-show')
+  })
+
   it('adds its layers once the base map has loaded, under the place names', async () => {
     const { map, load } = mount()
     expect(map.layers).toHaveLength(0)

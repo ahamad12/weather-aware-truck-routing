@@ -22,13 +22,19 @@ const VALID: TripFormValues = {
 
 describe('nextWholeHour', () => {
   it.each([
-    [new Date(2026, 11, 23, 9, 30), '2026-12-23T10:00'],
-    [new Date(2026, 11, 23, 9, 0, 1), '2026-12-23T10:00'],
-    [new Date(2026, 11, 23, 9, 0, 0), '2026-12-23T10:00'],
-    [new Date(2026, 11, 23, 23, 59), '2026-12-24T00:00'],
-    [new Date(2026, 11, 31, 23, 15), '2027-01-01T00:00'],
-  ])('after %s comes %s', (now, expected) => {
-    expect(nextWholeHour(now)).toBe(expected)
+    ['2026-12-23T14:30:00Z', '2026-12-23T10:00'],
+    ['2026-12-23T14:00:01Z', '2026-12-23T10:00'],
+    ['2026-12-23T14:00:00Z', '2026-12-23T10:00'],
+    ['2026-12-24T04:59:00Z', '2026-12-24T00:00'],
+    ['2027-01-01T04:15:00Z', '2027-01-01T00:00'],
+    ['2026-07-01T14:30:00Z', '2026-07-01T11:00'], // daylight time
+  ])('after %s comes %s in New York', (now, expected) => {
+    expect(nextWholeHour(new Date(now))).toBe(expected)
+  })
+
+  it('has not passed at any origin, even for a driver whose own clock is behind', () => {
+    // 9:20 AM in Los Angeles is already 12:20 PM in New York.
+    expect(nextWholeHour(new Date('2026-12-26T17:20:00Z'))).toBe('2026-12-26T13:00')
   })
 })
 

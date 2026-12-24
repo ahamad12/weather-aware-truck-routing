@@ -20,16 +20,18 @@ export type TripFormValues = {
   interval: CheckpointDistance
 }
 
-const pad = (n: number) => String(n).padStart(2, '0')
+/** The lower 48 states' most easterly zone, whose clocks are ahead of all the others. */
+const LATEST_CLOCK = 'America/New_York'
+const HOUR_MS = 3_600_000
 
-/** The next whole hour as `YYYY-MM-DDTHH:MM`, the form's departure value. */
+/**
+ * The next whole hour as `YYYY-MM-DDTHH:MM`, the form's departure value. The departure is read on
+ * the origin's clock, which is not known yet, so this is the hour on the clock furthest ahead:
+ * wherever the trip starts, it has not passed.
+ */
 export function nextWholeHour(now: Date): string {
-  const next = new Date(now)
-  next.setHours(next.getHours() + 1, 0, 0, 0)
-  return (
-    `${next.getFullYear()}-${pad(next.getMonth() + 1)}-${pad(next.getDate())}` +
-    `T${pad(next.getHours())}:${pad(next.getMinutes())}`
-  )
+  const next = new Date((Math.floor(now.getTime() / HOUR_MS) + 1) * HOUR_MS)
+  return localDateTime(next.toISOString(), LATEST_CLOCK)
 }
 
 export function buildRequest(
