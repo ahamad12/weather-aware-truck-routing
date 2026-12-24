@@ -7,7 +7,8 @@ from providers.types import Place
 
 MAX_SUGGESTIONS = 5
 # The lower 48 states, as a box (R3). It also takes in parts of Canada and Mexico, which the
-# routing service will refuse if someone picks them.
+# routing service will refuse if someone picks them. Trip requests are held to the same box, which
+# matches the Place schema in spec/openapi.yaml.
 MIN_LAT, MAX_LAT = 24.0, 50.0
 MIN_LON, MAX_LON = -125.0, -66.0
 

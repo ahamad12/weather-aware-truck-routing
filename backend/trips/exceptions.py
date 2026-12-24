@@ -30,7 +30,7 @@ class InvalidInput(ApiError):
 
 
 class BeyondForecast(ApiError):
-    """The trip departs in the past or arrives after the weather forecast ends."""
+    """The trip departs or arrives after the weather forecast ends."""
 
     code = "beyond_forecast"
     status_code = status.HTTP_422_UNPROCESSABLE_ENTITY

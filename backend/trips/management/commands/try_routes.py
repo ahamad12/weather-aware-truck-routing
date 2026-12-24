@@ -1,4 +1,4 @@
-"""Run route selection against live TomTom for the 7 test trips (task 5 of the plan).
+"""Run route selection against live TomTom for the 7 test trips.
 
     python manage.py try_routes            all 7 trips
     python manage.py try_routes denver     only trips whose name contains "denver"

@@ -10,7 +10,7 @@ the same weather always agree. Nothing is stored: it is built from saved forecas
 import math
 from collections.abc import Sequence
 from dataclasses import dataclass
-from datetime import UTC, datetime, timedelta
+from datetime import UTC, datetime
 
 from providers.types import LatLon
 from providers.weather import fetch_hourly
@@ -18,11 +18,19 @@ from safety.risk import assess
 
 from ..exceptions import WeatherMissing
 from ..models import Trip
-from .weather import Fetch, cell_of, forecast_last_hour, forecasts_for_cells, pick_weather
+from .weather import (
+    HOUR,
+    Fetch,
+    ceil_hour,
+    cell_of,
+    floor_hour,
+    forecast_last_hour,
+    forecasts_for_cells,
+    pick_weather,
+)
 
 # Hours 0 to 48 after departure.
 HOURS = 49
-HOUR = timedelta(hours=1)
 # The most cells in one heatmap. It bounds the size of the response and the weather lookups.
 MAX_CELLS = 300
 # Cells are a whole number of 0.1 degrees across, so their centres line up with the saved forecasts.
@@ -119,8 +127,8 @@ def build_heatmap(
     # Open-Meteo has the forecast from the start of today (UTC) to 15 days after, so hours outside
     # that cannot be filled.
     today = now.astimezone(UTC).replace(hour=0, minute=0, second=0, microsecond=0)
-    first = max(start.replace(minute=0, second=0, microsecond=0), today)
-    last = min(_ceil_hour(moments[-1]), forecast_last_hour(now))
+    first = max(floor_hour(start), today)
+    last = min(ceil_hour(moments[-1]), forecast_last_hour(now))
 
     forecast_cells = [cell_of(lat, lon) for lat, lon in grid.cells]
     forecasts = (
@@ -151,8 +159,3 @@ def _weather_in(forecasts, cell, moment):
         return pick_weather(series, moment, fill_gaps=True).weather
     except WeatherMissing:
         return None
-
-
-def _ceil_hour(moment: datetime) -> datetime:
-    floor = moment.replace(minute=0, second=0, microsecond=0)
-    return floor if moment == floor else floor + HOUR

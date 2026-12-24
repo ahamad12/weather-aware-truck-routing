@@ -1,7 +1,7 @@
 import pytest
 from django.core.cache import cache
 
-from trips.throttles import PlacesThrottle, TripsThrottle
+from trips.throttles import HeatmapThrottle, PlacesThrottle, TripsThrottle
 
 
 @pytest.fixture(autouse=True)
@@ -9,6 +9,7 @@ def no_request_limits(monkeypatch):
     """Tests send many requests from one address, so limits are lifted unless a test sets them."""
     monkeypatch.setitem(TripsThrottle.THROTTLE_RATES, "trips", "10000/min")
     monkeypatch.setitem(PlacesThrottle.THROTTLE_RATES, "places", "10000/min")
+    monkeypatch.setitem(HeatmapThrottle.THROTTLE_RATES, "heatmap", "10000/min")
     cache.clear()
     yield
     cache.clear()

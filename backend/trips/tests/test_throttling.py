@@ -1,4 +1,7 @@
+import runpy
+
 import pytest
+from django.conf import settings
 
 from trips.tests.fakes import FakeFind, FakeWeather
 from trips.tests.test_trips_api import REQUEST
@@ -93,10 +96,16 @@ def test_opening_a_saved_trip_and_the_health_check_are_not_limited(client, limit
     assert health == [200] * 5
 
 
-def test_the_real_default_limits_are_set_and_env_configurable():
-    from django.conf import settings
+def test_the_default_limits_can_be_changed_by_environment_variable(monkeypatch):
+    def rates():
+        loaded = runpy.run_path(str(settings.BASE_DIR / "config" / "settings.py"))
+        return loaded["REST_FRAMEWORK"]["DEFAULT_THROTTLE_RATES"]
 
-    rates = settings.REST_FRAMEWORK["DEFAULT_THROTTLE_RATES"]
+    for name in ("TRIPS_RATE_LIMIT", "PLACES_RATE_LIMIT", "HEATMAP_RATE_LIMIT"):
+        monkeypatch.delenv(name, raising=False)
+    monkeypatch.setattr("environ.Env.read_env", lambda *args, **kwargs: None)
+    monkeypatch.setenv("DATABASE_URL", "postgres://user:secret@localhost/unused")
+    assert rates() == {"trips": "6/min", "places": "60/min", "heatmap": "10/min"}
 
-    assert set(rates) == {"trips", "places", "heatmap"}
-    assert rates["heatmap"] == "10/min"
+    monkeypatch.setenv("TRIPS_RATE_LIMIT", "1/min")
+    assert rates()["trips"] == "1/min"

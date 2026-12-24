@@ -64,15 +64,15 @@ def weather_at(
     etas = [_in_utc(eta) for _, _, eta in samples]
 
     last_allowed = forecast_last_hour(now)
-    if max(_ceil_hour(eta) for eta in etas) > last_allowed:
+    if max(ceil_hour(eta) for eta in etas) > last_allowed:
         raise BeyondForecast(
             f"The weather forecast only reaches {FORECAST_DAYS} days ahead, and this trip arrives "
             f"after it ends on {last_allowed:%B} {last_allowed.day} (UTC). "
             "Choose an earlier departure."
         )
 
-    first = min(_floor_hour(eta) for eta in etas)
-    last = max(_ceil_hour(eta) for eta in etas)
+    first = min(floor_hour(eta) for eta in etas)
+    last = max(ceil_hour(eta) for eta in etas)
     cells = [cell_of(lat, lon) for lat, lon, _ in samples]
     forecasts = forecasts_for_cells(set(cells), first, last, now=now, fetch=fetch)
 
@@ -167,7 +167,7 @@ def pick_weather(
     unless `fill_gaps` allows a short gap to be filled (then `estimated` is True).
     """
     eta = _in_utc(eta)
-    lower, upper = _floor_hour(eta), _ceil_hour(eta)
+    lower, upper = floor_hour(eta), ceil_hour(eta)
     estimated = False
 
     def value(values: tuple[float | None, ...], hour: datetime) -> float:
@@ -310,10 +310,12 @@ def _in_utc(moment: datetime) -> datetime:
     return moment.astimezone(UTC)
 
 
-def _floor_hour(moment: datetime) -> datetime:
+def floor_hour(moment: datetime) -> datetime:
+    """The whole hour at or before a moment."""
     return moment.replace(minute=0, second=0, microsecond=0)
 
 
-def _ceil_hour(moment: datetime) -> datetime:
-    floor = _floor_hour(moment)
+def ceil_hour(moment: datetime) -> datetime:
+    """The whole hour at or after a moment."""
+    floor = floor_hour(moment)
     return floor if moment == floor else floor + HOUR

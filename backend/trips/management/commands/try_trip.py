@@ -1,4 +1,4 @@
-"""Plan a whole trip against live TomTom and Open-Meteo (task 8 of the plan).
+"""Plan a whole trip against live TomTom and Open-Meteo.
 
     python manage.py try_trip denver           trips whose name contains "denver"
     python manage.py try_trip denver --days 3  depart 3 days from now (default 1), at 06:00 local

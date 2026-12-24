@@ -9,14 +9,9 @@ from safety.ranking import RouteSummary
 from safety.risk import RiskLevel
 
 from .domain import TripInput
-from .models import Checkpoint, Route, Trip
+from .models import INTERVAL_MILES_CHOICES, MAX_LOAD_LB, Checkpoint, Route, Trip
 from .services.heatmap import Heatmap
-
-INTERVAL_CHOICES = (10, 25, 50)
-MAX_LOAD_LB = 80_000
-# The lower 48 states as a box (R3), matching the Place schema in spec/openapi.yaml.
-MIN_LAT, MAX_LAT = 24, 50
-MIN_LON, MAX_LON = -125, -66
+from .services.places import MAX_LAT, MAX_LON, MIN_LAT, MIN_LON
 
 
 class StrictSerializer(serializers.Serializer):
@@ -54,7 +49,7 @@ class TripRequestSerializer(StrictSerializer):
     # The date and time at the origin, without a time zone. The planner turns it into UTC.
     departure_local = serializers.RegexField(r"^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$")
     load_lb = serializers.IntegerField(min_value=0, max_value=MAX_LOAD_LB)
-    interval_miles = serializers.ChoiceField(choices=INTERVAL_CHOICES)
+    interval_miles = serializers.ChoiceField(choices=INTERVAL_MILES_CHOICES)
 
     def to_input(self) -> TripInput:
         """The validated request as a plain object, so the services never see DRF."""
